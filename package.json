@@ -1,0 +1,42 @@
+{
+  "name": "source-exchange",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build": "npm run typecheck && vite build && node server/package-runner.mjs",
+    "start": "node server/serve.mjs",
+    "preview": "npm run start",
+    "format": "prettier --write src tests runner/*.mjs sdk server",
+    "test": "node --test tests/*.test.mjs runner/tests/*.test.mjs connect/tests/*.test.mjs",
+    "test:browser": "playwright test",
+    "connect": "node connect/start.mjs",
+    "mcp": "node connect/mcp.mjs"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-mono": "^5",
+    "@fontsource/pixelify-sans": "^5",
+    "@fontsource/silkscreen": "^5",
+    "@noble/post-quantum": "^0.6.0",
+    "@supabase/supabase-js": "^2.100.0",
+    "fflate": "^0.8.2",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^22.16.5",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "prettier": "^3.7.3",
+    "typescript": "^5.8.3",
+    "vite": "8.1.7"
+  },
+  "version": "1.1.0",
+  "engines": {
+    "node": ">=22.15.0"
+  }
+}

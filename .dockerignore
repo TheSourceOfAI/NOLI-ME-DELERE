@@ -1,0 +1,9 @@
+**/node_modules
+**/.env*
+**/*.local
+**/private
+**/.git
+**/*.receipts
+**/dist
+**/*.key
+**/*.pem
