@@ -1,0 +1,219 @@
+.cx {
+  border: 2px solid;
+  box-shadow: 4px 4px;
+  margin: 10px 0 38px;
+  font-size: 14px;
+}
+.cx strong {
+  font: 700 25px/1 var(--font-display, monospace);
+}
+.cx-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 22px;
+}
+.cx-head strong {
+  margin-right: auto;
+}
+.cx-head span,
+.cx-body label {
+  font-size: 12px;
+  font-weight: 500;
+}
+.cx-head .input,
+.cx .row > .input {
+  width: 225px;
+}
+.cx-start {
+  padding: 12px 22px;
+  border-top: 1px solid;
+}
+.cx summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.cx-start p {
+  max-width: 78ch;
+  font-size: 13px;
+  margin: 0.6rem 0;
+}
+.cx pre,
+.cx-job code {
+  border-left: 3px solid;
+  padding: 10px 14px;
+  font-size: 13px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 270px;
+  overflow: auto;
+}
+.cx-main {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  border-top: 1px solid;
+}
+.cx nav {
+  border-right: 1px solid;
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+}
+.cx nav button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 9px 13px;
+  font-weight: 500;
+}
+.cx nav button[aria-pressed='true'],
+.cx nav button:hover {
+  background: #000;
+  color: #fff;
+}
+.cx nav p {
+  padding: 14px 13px 6px;
+  font-size: 11px;
+}
+.cx label > .input,
+.cx label > .select {
+  display: block;
+  margin-top: 5px;
+}
+.cx a,
+.cx-pool button {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.cx-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-items: flex-start;
+  padding: 30px;
+  max-width: 100%;
+}
+.cx-body > p {
+  max-width: 75ch;
+  line-height: 1.6;
+}
+.cx-body > * {
+  max-width: 100%;
+}
+.cx-body > .row,
+.cx-draft .row {
+  align-items: flex-end;
+}
+.cx-pool {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 1.4fr 0.8fr 1fr 1fr;
+  gap: 8px;
+  align-items: center;
+  border-bottom: 1px dotted;
+  padding-bottom: 9px;
+}
+.cx .cx-rows {
+  width: 100%;
+  max-height: 440px;
+  overflow: auto;
+}
+.cx-draft {
+  border: 1px solid;
+  padding: 14px;
+  display: grid;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+.cx-error,
+.cx-info {
+  border-left: 5px solid;
+  padding-left: 12px;
+  font-weight: 600;
+  white-space: pre-wrap;
+}
+.cx-job {
+  border: 1px dashed;
+  padding: 15px;
+}
+@media (max-width: 760px) {
+  .cx-main {
+    display: block;
+  }
+  .cx nav {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border: 0;
+    border-bottom: 1px solid;
+    padding: 5px;
+  }
+  .cx nav p {
+    grid-column: 1/-1;
+    display: flex;
+    gap: 12px;
+    padding: 4px;
+  }
+  .cx nav button {
+    font-size: 11px;
+    gap: 2px;
+    padding: 8px 4px;
+  }
+  .cx .input,
+  .cx label,
+  .cx .btn,
+  .cx select {
+    width: 100%;
+    max-width: 100%;
+  }
+  .cx-head,
+  .cx-body,
+  .cx-start {
+    padding: 15px;
+  }
+  .cx-pool {
+    grid-template-columns: 1fr 1fr;
+    font-size: 12px;
+  }
+  .cx-head .input,
+  .cx .row > .input {
+    width: 100%;
+  }
+  .cx .row {
+    width: 100%;
+  }
+}
+.cx .btn:disabled,
+.cx-job .btn:disabled {
+  color: #626262;
+  text-decoration: none;
+}
+.cx-setup {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.cx-setup pre {
+  margin: 0;
+  user-select: all;
+}
+.cx-results {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+}
+.cx-main > *,
+.cx-body > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  .cx nav button {
+    min-height: 39px;
+    font-size: 12px;
+  }
+  .cx .cx-setup .btn {
+    width: auto;
+  }
+}
