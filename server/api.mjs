@@ -31,6 +31,8 @@ export async function listModels(transport = fetch) {
     }))
 }
 export async function marketAPI(req, res, next) {
+  if (req.url === '/api/settlement')
+    return (await import('./settlement-api.mjs')).settlementAPI(req, res)
   if (req.url.startsWith('/rest/') || req.url.startsWith('/auth/')) return exchange(req, res)
   if (!['/api/models', '/SOURCE-Runner.zip', '/SOURCE-Companion.zip'].includes(req.url)) return next()
   if (req.method !== 'GET') {

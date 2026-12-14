@@ -25,7 +25,6 @@ export async function companionBundle() {
     entries['SOURCE/' + path] = new Uint8Array(await readFile(new URL('../' + path, import.meta.url)))
   }
   for (const path of [
-    'package.json',
     'sdk/index.mjs',
     'sdk/exchange.mjs',
     'sdk/README.md',
@@ -49,6 +48,7 @@ export async function companionBundle() {
       'imports',
       'mcp',
       'orbio',
+      'probe',
       'payments',
       'seller',
       'solana',
@@ -66,6 +66,27 @@ export async function companionBundle() {
     'runner/tests/protocol.test.mjs',
   ])
     await add(path)
+  const { name, type, version, engines } = JSON.parse(
+    await readFile(new URL('../package.json', import.meta.url), 'utf8')
+  )
+  entries['SOURCE/package.json'] = new TextEncoder().encode(
+    JSON.stringify(
+      {
+        name,
+        private: true,
+        type,
+        version,
+        engines,
+        scripts: {
+          connect: 'node connect/start.mjs',
+          mcp: 'node connect/mcp.mjs',
+          test: 'node --test runner/tests/*.test.mjs connect/tests/*.test.mjs',
+        },
+      },
+      null,
+      2
+    ) + '\n'
+  )
   entries['SOURCE/README.md'] = new TextEncoder().encode(
     '# SOURCE Connect\n\n[Start here](connect/README.md) for pairing, provider settings and verification.\n\n[SDK and MCP](sdk/README.md) · [File runner](runner/README.md)\n'
   )

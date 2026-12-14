@@ -16,7 +16,7 @@ export const server = createServer((req, res) => {
   res.setHeader('Referrer-Policy', 'no-referrer')
   res.setHeader(
     'Content-Security-Policy',
-    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' http://127.0.0.1:*; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'"
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' http://127.0.0.1:* https://api.orbio.so; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'"
   )
   marketAPI(req, res, async () => {
     if (!['HEAD', 'GET'].includes(req.method)) return res.writeHead(405).end()
