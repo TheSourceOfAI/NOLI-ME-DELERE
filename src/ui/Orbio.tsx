@@ -101,7 +101,7 @@ export function Orbio({
         if (abort.signal.aborted) return
         try {
           const routes = readRoutes(
-            await load(AbortSignal.any([abort.signal, AbortSignal.timeout(6500)]))
+            await load(AbortSignal.any([abort.signal, AbortSignal.timeout(18000)]))
           )
           if (abort.signal.aborted) return
           if (!routes.length) continue
