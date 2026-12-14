@@ -1,9 +1,12 @@
+# The evaluator installs dependencies from the Connect lockfile inside the image.
 **/node_modules
+**/.git
+**/dist
+
+# Keep credentials, private cases and inference receipts out of the build context.
 **/.env*
 **/*.local
 **/private
-**/.git
 **/*.receipts
-**/dist
 **/*.key
 **/*.pem
