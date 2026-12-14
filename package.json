@@ -1,6 +1,8 @@
 {
   "name": "source-exchange",
+  "version": "1.1.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -35,7 +37,6 @@
     "typescript": "^5.8.3",
     "vite": "8.1.7"
   },
-  "version": "1.1.0",
   "engines": {
     "node": ">=22.15.0"
   }
