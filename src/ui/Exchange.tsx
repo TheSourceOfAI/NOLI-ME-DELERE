@@ -1,3 +1,4 @@
+import { Settlement, type PaymentRequest } from './Settlement'
 import { useEffect, useState } from 'react'
 import { db, type Bid, type Challenge } from '../lib/cloud'
 import type { Json } from '../lib/database'
@@ -81,20 +82,18 @@ export function PostChallenge({ close }: { close: () => void }) {
               brief = String(form.get('brief')).trim()
             if (title.length < 4 || !brief)
               throw Error('Give your listing a specific title and a public brief.')
-            const { error: failure } = await db
-              .from('challenges')
-              .insert({
-                owner_id: account,
-                title,
-                brief,
-                market_key: market.id,
-                decision_meaning: String(form.get('meaning')).trim(),
-                allowed_fields: config.allowedFields,
-                case_count: cases.length,
-                cap_usd: config.maxPriceUsd,
-                regression_penalty: config.regressionPenalty,
-                deadline: new Date(String(form.get('deadline'))).toISOString(),
-              })
+            const { error: failure } = await db.from('challenges').insert({
+              owner_id: account,
+              title,
+              brief,
+              market_key: market.id,
+              decision_meaning: String(form.get('meaning')).trim(),
+              allowed_fields: config.allowedFields,
+              case_count: cases.length,
+              cap_usd: config.maxPriceUsd,
+              regression_penalty: config.regressionPenalty,
+              deadline: new Date(String(form.get('deadline'))).toISOString(),
+            })
             if (failure) throw failure
             close()
             go('challenges')
@@ -149,7 +148,8 @@ export function PostChallenge({ close }: { close: () => void }) {
         </p>
         <p>Allowed fields · {config.allowedFields.join(', ')}</p>
         <label className="check">
-          <input type="checkbox" required /> I reviewed the public terms. Quotes only, no payments.
+          <input type="checkbox" required /> I reviewed the public terms. Closing selects a winner.
+          Paying in USDC requires a separate wallet approval.
         </label>
         <InlineError text={err} />
         <button className="btn btn-ink" disabled={busy}>
@@ -291,6 +291,22 @@ function Inspect({ c, close, reload }: { c: Challenge; close: () => void; reload
     [error, setError] = useState(''),
     [cases, setCases] = useState<LabelledCase[] | null>(null)
   const mine = account === c.owner_id
+  const winner = bids?.find((b) => b.id === c.winner_submission_id)
+  const request: PaymentRequest = async (action, network, body) => {
+    const session = (await db.auth.getSession()).data.session
+    if (!session || session.user.id !== account) throw Error('Sign in to this account to continue.')
+    const response = await fetch('/api/settlement', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json' },
+      cache: 'no-store',
+      redirect: 'error',
+      signal: AbortSignal.timeout(35000),
+      body: JSON.stringify({ ...body, challengeId: c.id, action, network }),
+    })
+    const out = await response.json()
+    if (!response.ok || !out.ok) throw Error(out.error || 'Payment status unavailable.')
+    return out
+  }
   const refresh = () => {
     close()
     reload()
@@ -347,6 +363,14 @@ function Inspect({ c, close, reload }: { c: Challenge; close: () => void; reload
               : 'No winner.'}
           </p>
         )}
+        {account && winner && (mine || account === winner.seller_id) && c.status !== 'open' && (
+          <Settlement
+            key={account + winner.id}
+            buyer={mine}
+            price={winner.price_usd}
+            request={request}
+          />
+        )}
         {!account && status(c) === 'open' && (
           <button
             className="btn btn-ink"
@@ -387,7 +411,7 @@ function Inspect({ c, close, reload }: { c: Challenge; close: () => void; reload
                 </div>
               </>
             )}
-            {c.status !== 'archived' && (
+            {c.status !== 'archived' && (!c.winner_submission_id || winner?.price_usd === 0) && (
               <button
                 className="textbtn"
                 onClick={async () => {
@@ -463,7 +487,11 @@ export function CloseChallenge({ challenge: c, report }: { challenge: Challenge;
       if (failure) throw failure
       if (!closed)
         throw Error('The challenge changed before closing. Refresh the board and compare again.')
-      notify('Challenge closed. Published buyer-reported totals only.')
+      notify(
+        win
+          ? 'Winner selected. Open Closed → your challenge to review payment.'
+          : 'Closed without a winner.'
+      )
       setDesk(fresh())
       go('challenges')
     } catch (e) {
@@ -547,8 +575,8 @@ export function Challenges() {
   return (
     <>
       <Head no="03" title="Challenges">
-        Post a question for specialists or quote a price to solve one. Buyers keep the answer key.
-        Quotes are informational and no payments are collected.
+        Post a question for specialists or quote a price to solve one. Buyers keep the answer key. After
+        a challenge closes, the buyer can pay its winner in Solana USDC.
       </Head>
       <div className="deskbar">
         <div className="row chips">

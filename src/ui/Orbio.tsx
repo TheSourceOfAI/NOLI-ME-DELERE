@@ -1,4 +1,5 @@
-import { ConnectedJob, type useConnection } from './Connect'
+import snapshot from './catalogue-2026-12-14.json'
+import { exchange, ConnectedJob, type useConnection } from './Connect'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { RunnerLink } from './RunnerLink'
 import {
@@ -20,6 +21,40 @@ type Model = {
   uncensored: boolean
 }
 const name = (m: Model) => m.provider + ' / ' + m.id
+function readRoutes(raw: unknown): Model[] {
+  const rows = Array.isArray(raw) ? raw : (raw as { data?: unknown })?.data
+  const models = new Map<string, Model>()
+  if (!Array.isArray(rows)) return []
+  const rate = (v: unknown) =>
+    (typeof v === 'number' || (typeof v === 'string' && v.trim() !== '')) &&
+    Number.isFinite(+v) &&
+    +v >= 0
+  for (const item of rows) {
+    const input = item?.pricing?.prompt ?? item?.input,
+      output = item?.pricing?.completion ?? item?.output
+    if (
+      !['phala', 'near', 'orbio-private'].includes(item?.provider) ||
+      typeof item?.id !== 'string' ||
+      !/^[\w./:-]{1,160}$/.test(item.id) ||
+      !Number.isSafeInteger(item.maxOutput) ||
+      item.maxOutput < 256 ||
+      !rate(input) ||
+      !rate(output)
+    )
+      continue
+    const route = {
+      id: item.id,
+      provider: item.provider,
+      input: Number(input),
+      output: Number(output),
+      context: Number(item.context),
+      uncensored: item.uncensored === true,
+    }
+    models.set(name(route), route)
+  }
+  return [...models.values()]
+}
+
 export function Orbio({
   onImport,
   link,
@@ -31,7 +66,8 @@ export function Orbio({
   const [models, setModels] = useState<Model[]>([]),
     [selected, setSelected] = useState(''),
     [error, setError] = useState(''),
-    [retry, setRetry] = useState(0)
+    [retry, setRetry] = useState(0),
+    [via, setVia] = useState('')
   const [fields, setFields] = useState(desk.config.allowedFields),
     [task, setTask] = useState(desk.task),
     [imported, setImported] = useState('')
@@ -41,27 +77,53 @@ export function Orbio({
   useEffect(() => {
     const abort = new AbortController()
     setError('')
-    fetch('/api/models', { signal: abort.signal, credentials: 'omit' })
-      .then((r) => {
-        if (!r.ok) throw Error()
-        return r.json()
+    setModels([])
+    const read = async (url: string, signal: AbortSignal) => {
+      const r = await fetch(url, {
+        signal,
+        credentials: 'omit',
+        cache: 'no-store',
+        redirect: 'error',
+        referrerPolicy: 'no-referrer',
       })
-      .then((list: Model[]) => {
-        if (!Array.isArray(list) || !list.length) throw Error()
-        setModels(list)
-        setSelected(
-          name(
-            list.find((m) => m.provider === 'phala' && m.id === 'qwen/qwen4-35b-a3b') ??
-              list.find((m) => !m.uncensored) ??
-              list[0]
+      if (!r.ok) throw Error()
+      return r.json()
+    }
+    const sources: [string, (signal: AbortSignal) => Promise<unknown>][] = [
+      ['SOURCE relay', (signal) => read('/api/models', signal)],
+      ['Orbio', (signal) => read('https://api.orbio.so/api/v1/incognito/models', signal)],
+    ]
+    if (link)
+      sources.unshift(['local companion', (signal) => exchange(link.code, { op: 'models' }, signal)])
+    sources.push(['snapshot', async () => snapshot])
+    void (async () => {
+      for (const [source, load] of sources) {
+        if (abort.signal.aborted) return
+        try {
+          const routes = readRoutes(
+            await load(AbortSignal.any([abort.signal, AbortSignal.timeout(6500)]))
           )
-        )
-      })
-      .catch(() => {
-        if (!abort.signal.aborted) setError('The private catalogue is unavailable. No cases were sent.')
-      })
+          if (abort.signal.aborted) return
+          if (!routes.length) continue
+          setModels(routes)
+          setVia(source)
+          setSelected((old) =>
+            name(
+              routes.find((m) => name(m) === old) ??
+                routes.find((m) => m.provider === 'phala' && m.id === 'qwen/qwen4-35b-a3b') ??
+                routes.find((m) => !m.uncensored) ??
+                routes[0]
+            )
+          )
+          return
+        } catch {
+          /* Only the public catalogue can fail over. Never retry inference. */
+        }
+      }
+      if (!abort.signal.aborted) setError('The private catalogue is unavailable. No cases were sent.')
+    })()
     return () => abort.abort()
-  }, [retry])
+  }, [retry, link])
   const build = useMemo(() => {
     try {
       if (!model) return {}
@@ -122,6 +184,20 @@ export function Orbio({
         Compare a private model on the same cases. Only checked fields and the task are included in
         prompts. Review the values for sensitive details first.
       </p>
+      <details className="case">
+        <summary>Get the companion or run a one-call test</summary>
+        <p>
+          <a href="/SOURCE-Companion.zip" download>
+            Download SOURCE Companion ↓
+          </a>{' '}
+          · Node 24. Extract the archive and open the SOURCE folder.
+        </p>
+        <pre>npm ci --prefix runner{'\n'}node connect/probe.mjs</pre>
+        <p>
+          The terminal gives you a five-minute local form. Review the quote before approving one
+          synthetic call. Keep your key off this site. See connect/README.md to pair.
+        </p>
+      </details>
       {error ? (
         <>
           <InlineError text={error} />
@@ -133,8 +209,16 @@ export function Orbio({
         <p role="status">Reading the private catalogue…</p>
       ) : (
         <>
+          <p className="small" role="status">
+            {via === 'snapshot'
+              ? 'Offline catalogue · 14 Dec 2026. Prices may have changed. The runner must get a live quote before inference.'
+              : 'Live catalogue via ' + via}{' '}
+            <button className="textbtn" onClick={() => setRetry(retry + 1)}>
+              Refresh catalogue
+            </button>
+          </p>
           <label className="field">
-            Private route · {models.length} models
+            Private route · {models.length} {models.length === 1 ? 'model' : 'models'}
             <select className="select" value={selected} onChange={(e) => setSelected(e.target.value)}>
               {models.map((m) => (
                 <option key={name(m)}>{name(m)}</option>
