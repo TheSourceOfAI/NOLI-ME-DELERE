@@ -78,20 +78,16 @@ test('sensitive cases are excluded from browser storage and the vault recovers o
   const other = await browser.newPage()
   await other.goto(new URL('/#vault', page.url()).href)
   const upload = other.locator('input[type=file]')
-  await upload
-    .first()
-    .setInputFiles({
-      name: 'safe.vault',
-      mimeType: 'application/json',
-      buffer: Buffer.from(ciphertext),
-    })
-  await upload
-    .nth(1)
-    .setInputFiles({
-      name: 'recovery.secret',
-      mimeType: 'application/json',
-      buffer: Buffer.from(recovery),
-    })
+  await upload.first().setInputFiles({
+    name: 'safe.vault',
+    mimeType: 'application/json',
+    buffer: Buffer.from(ciphertext),
+  })
+  await upload.nth(1).setInputFiles({
+    name: 'recovery.secret',
+    mimeType: 'application/json',
+    buffer: Buffer.from(recovery),
+  })
   await other.getByLabel('New passphrase').fill(secret)
   await other.getByLabel('Repeat passphrase').fill(secret)
   await button(other, /restore backup/i).click()
@@ -174,4 +170,44 @@ test('connected data reads, approved request bytes and result rejection without 
     const { writeFile } = await import('node:fs/promises')
     await writeFile(process.env.SOURCE_EXPORT_PATH, bytes, { flag: 'wx', mode: 0o600 })
   }
+})
+
+test('Public Orbio failover never sends request fields and labels an offline catalogue', async ({
+  page,
+}) => {
+  await page.route('**/api/models', (route) => route.fulfill({ status: 503, body: '' }))
+  let available = true,
+    count = 0
+  await page.route('https://api.orbio.so/api/v1/incognito/models', (route) => {
+    count++
+    const req = route.request()
+    expect(req.postData()).toBeNull()
+    expect(req.headers().authorization).toBeUndefined()
+    expect(req.headers().referer).toBeUndefined()
+    return route.fulfill({
+      headers: { 'Access-Control-Allow-Origin': '*' },
+      json: {
+        data: available
+          ? [
+              {
+                id: 'qwen/model',
+                provider: 'phala',
+                pricing: { prompt: '0.01', completion: '0.02' },
+                maxOutput: 256,
+              },
+              { id: 'fake', provider: 'public', pricing: { prompt: 1, completion: 1 }, maxOutput: 256 },
+            ]
+          : [],
+      },
+    })
+  })
+  await page.goto('/#playground')
+  await button(page, /Orbio Incognito/i).click()
+  await expect(page.getByText('Live catalogue via Orbio', { exact: false })).toBeVisible()
+  await expect(page.getByText(/Private route · 1 model/)).toBeVisible()
+  available = false
+  await button(page, /Refresh catalogue/i).click()
+  await expect(page.getByText(/Offline catalogue/)).toBeVisible()
+  await expect(page.getByText(/Private route · 34 models/)).toBeVisible()
+  expect(count).toBe(2)
 })

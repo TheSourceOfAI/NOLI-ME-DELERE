@@ -1,3 +1,6 @@
+import { Keypair, Transaction } from '@solana/web3.js'
+import { base58Encode, NETWORKS, newReference } from '../src/engine/settlement.js'
+import { matchesSignedTransfer } from '../src/engine/settlement-wire.js'
 import { test, expect, type Page } from '@playwright/test'
 import { PGlite } from '@electric-sql/pglite'
 import { readdir, readFile } from 'node:fs/promises'
@@ -171,6 +174,144 @@ test('three isolated browser sessions post, bid, privately review and close', as
   await buyer.getByRole('button', { name: /select winner/i }).click()
   await buyer.getByRole('button', { name: /^closed$/i }).click()
   await expect(buyer.locator('.listing')).toHaveCount(1)
+  const payer = Keypair.generate(),
+    recipient = Keypair.generate().publicKey.toBase58()
+  const payerText = payer.publicKey.toBase58()
+  const attemptId = randomUUID(),
+    settlementId = randomUUID()
+  let locked: string | null = null,
+    submits = 0
+  const signatures: string[] = []
+  let payment: any = null
+  let attempt: any
+  for (const page of [buyer, seller, stranger]) {
+    await page.route('**/api/settlement', async (route) => {
+      const x = route.request().postDataJSON()
+      expect(page).not.toBe(stranger)
+      expect(x).not.toHaveProperty('cases')
+      const reply = (v: any) => route.fulfill({ json: { ok: true, ...v } })
+      if (x.action === 'save') {
+        expect(page).toBe(seller)
+        expect(x.address).toBe(recipient)
+        expect(x.confirmed).toBe(true)
+        locked = x.address
+        return reply({ address: locked })
+      }
+      if (x.action === 'status')
+        return reply({ address: locked, settlement: x.network === 'devnet' ? payment : null })
+      if (x.action === 'recheck') {
+        payment = { ...payment, status: 'paid', slot: 145294, verified_at: new Date().toISOString() }
+        return reply({ state: 'paid', settlement: payment })
+      }
+      expect(page).toBe(buyer)
+      const mint = NETWORKS[x.network as 'mainnet' | 'devnet'].mint
+      const q = {
+        network: x.network,
+        amount: '2000000',
+        mint,
+        payer: payerText,
+        payee: recipient,
+        feeLamports: 5000,
+        rentLamports: 2039280,
+        payerLamports: 10000000,
+        payerUnits: '5000000',
+        enoughSol: true,
+        enoughUsdc: true,
+      }
+      if (x.action === 'quote') return reply({ quote: q })
+      if (x.action === 'begin') {
+        expect(x.network).toBe('devnet')
+        expect(x.confirmed).toBe(true)
+        attempt ??= {
+          ...q,
+          reference: newReference(),
+          attemptId,
+          settlementId,
+          blockhash: Keypair.generate().publicKey.toBase58(),
+          lastValidBlockHeight: 100,
+        }
+        payment = { id: settlementId, status: 'awaiting', network: 'devnet' }
+        return reply({ state: 'ready', attempt, settlement: payment })
+      }
+      if (x.action === 'submit') {
+        expect(x.attemptId).toBe(attemptId)
+        expect(await matchesSignedTransfer(x.signedTransaction, attempt)).toBe(true)
+        submits++
+        payment = { ...payment, status: 'submitted', signature: signatures[0] }
+        return reply({ state: 'submitted', settlement: payment })
+      }
+      throw Error('Unexpected payment action')
+    })
+  }
+  await buyer.locator('.listing').click()
+  await expect(buyer.locator('.settle')).toContainText('Waiting for the seller')
+  await seller.getByRole('button', { name: /^closed$/i }).click()
+  await seller.getByRole('button', { name: /^refresh$/i }).click()
+  await seller.locator('.listing').click()
+  const panel = seller.locator('.settle')
+  await panel.getByLabel('Your Solana wallet address').fill('invalid')
+  await expect(panel.getByText('Lock payout address')).toBeDisabled()
+  await panel.getByLabel('Your Solana wallet address').fill(recipient)
+  await panel.getByRole('checkbox').check()
+  await panel.getByText('Lock payout address').click()
+  await expect(panel).toContainText('The buyer can now review')
+  const form = buyer.locator('.settle')
+  await form.getByText('Refresh payment status').click()
+  await expect(form).toContainText(recipient)
+  await form.getByText('Connect & review').click()
+  await expect(form).toContainText('official Phantom extension')
+  let rejected = true
+  await buyer.exposeFunction('fixtureSign', (wire: number[]) => {
+    if (rejected) {
+      rejected = false
+      throw Error('Cancelled by test wallet')
+    }
+    const transaction = Transaction.from(Buffer.from(wire))
+    transaction.sign(payer)
+    signatures.push(base58Encode(transaction.signature!))
+    return Array.from(transaction.signature!)
+  })
+  await buyer.evaluate((address) => {
+    const wallet = {
+      publicKey: { toString: () => address },
+      connect: async () => ({ publicKey: wallet.publicKey }),
+      async signTransaction(tx: any) {
+        const bytes = await (window as any).fixtureSign(
+          Array.from(tx.serialize({ requireAllSignatures: false }))
+        )
+        tx.addSignature(tx.feePayer, new Uint8Array(bytes))
+        return tx
+      },
+    }
+    ;(window as any).phantom = { solana: wallet }
+  }, payerText)
+  await form.getByText('Mainnet · REAL').click()
+  await form.getByText('Connect & review').click()
+  await expect(form).toContainText(NETWORKS.mainnet.mint)
+  await form.getByLabel(/I checked/).check()
+  await expect(form.getByText('Sign real USDC payment')).toBeDisabled()
+  await form.getByLabel(/I authorize a real/).check()
+  await expect(form.getByText('Sign real USDC payment')).toBeEnabled()
+  await form.getByText('Devnet · TEST').click()
+  await form.getByText('Connect & review').click()
+  await expect(form).toContainText(NETWORKS.devnet.mint)
+  await expect(form.getByLabel(/I checked/)).not.toBeChecked()
+  await buyer.setViewportSize({ width: 320, height: 860 })
+  expect(await form.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
+  await form.getByLabel(/I checked/).check()
+  await form.getByText('Sign devnet test transfer').click()
+  await expect(form).toContainText(/cancelled or failed/)
+  expect(submits).toBe(0)
+  await form.getByLabel(/I checked/).check()
+  await form.getByText('Sign devnet test transfer').click()
+  await expect(form).toContainText(/Pending finalization/)
+  await form.getByText('Recheck on Solana').click()
+  await expect(form).toContainText('Devnet test finalized')
+  await expect(form.getByRole('link')).toHaveAttribute('href', /cluster=devnet/)
+  await form.getByText('Mainnet · REAL').click()
+  await expect(form).toContainText('Unpaid')
+  expect(submits).toBe(1)
+  await seller.keyboard.press('Escape')
   await seller.goto('/#observatory')
   await expect(
     seller.locator('.metrics div').filter({ hasText: 'Winners' }).locator('strong')
