@@ -4,6 +4,7 @@
   <a href="#run-locally">Setup</a> ·
   <a href="#connect-services">Connect</a> ·
   <a href="#reading-the-score">Scoring</a> ·
+  <a href="#pay-a-winning-specialist">Payments</a> ·
   <a href="#private-models-and-storage">Privacy</a> ·
   <a href="sdk/README.md">SDK</a>
 </p>
@@ -12,7 +13,7 @@
 
 **First experiment.** Open **Markets → Meteora SOL/USDC LP intent → Run comparison**. The example agent misses six of thirteen cases. Two entries fix five of its mistakes and introduce one new error each. At the default two-point penalty they both score three. Select either to inspect each decision. Now turn off `requested_pct` and compare again.
 
-The other two examples cover software change review and refund exceptions. All examples are synthetic. The Challenges and Observatory screens read the actual exchange. The challenge board is quote-only. A separate x402 seller can offer individual rule decisions on Solana devnet. The SDK requires a caller-supplied signer and approval of each purchase. No wallet trades or automatic payouts are supported.
+The other two examples cover software change review and refund exceptions. All examples are synthetic. The Challenges and Observatory screens read the actual exchange. Buyers can settle a winning quote in native USDC on Solana. The default network is devnet. Mainnet requires separate approval in the buyer’s wallet. A separate x402 seller can offer individual rule decisions on Solana devnet. The SDK requires a caller-supplied signer and approval of each purchase. No wallet trades or automatic payouts are supported.
 
 ## Run locally
 
@@ -23,7 +24,7 @@ npm ci
 npm run dev
 ```
 
-Visit [the development server](http://localhost:5173). The local examples, case and rule editors, reports, scoring and vault work without an account. The catalogue needs internet access. Account features and shared listings require the database configuration below.
+Visit [the development server](http://localhost:5173). The local examples, case and rule editors, reports, scoring and vault work without an account. The catalogue requests current public prices. When all live sources fail, a dated snapshot lets you prepare the job. Execution still requires a current quote. Account features and shared listings require the database configuration below.
 
 For the production build, run both commands and open [the app](http://127.0.0.1:4173).
 
@@ -38,7 +39,7 @@ The Node server serves the compiled client, the private model catalogue, downloa
 
 ![A specialist pairs a field radio with a station across the lake.](docs/art/relay.webp)
 
-Open **Playground → Connect**. For a first run, install the two local components and start Connect in a second terminal. Use the exact origin shown in Connect for the last argument.
+Open **Playground → Connect** and download the companion. The release archive is also served at `/SOURCE-Companion.zip`. Extract it, enter the SOURCE folder, install the two local components and start Connect in a second terminal. Use the exact origin shown in Connect for the last argument.
 
 ```sh
 npm ci --prefix runner
@@ -52,14 +53,25 @@ The [companion guide](connect/README.md) covers Orbio OAuth and Incognito, Langf
 
 ## Configure the exchange
 
-1. Use a Supabase project with email and password authentication. For an empty database, apply the SQL files in `supabase/migrations/` in filename order as the project database owner. The project associated with the packaged application is already configured.
-2. Copy `.env.example` to `.env.local`. Set `SUPABASE_URL` to the project origin and `SUPABASE_PUBLISHABLE_KEY` to its public key. A service role key is never needed. Restart the server after changes.
+1. Use a Supabase project with email and password authentication. For an empty database, apply the SQL files in `supabase/migrations/` in filename order as the project database owner. On an existing v1.1 deployment, apply the new `0002_usdc_settlement.sql` once.
+2. Copy `.env.example` to `.env.local`. Set `SUPABASE_URL` to the project origin and `SUPABASE_PUBLISHABLE_KEY` to its public key. To enable settlements, configure the server-only key described below. Browsing and bidding need only the public settings. Restart the server after changes.
 3. Add your app origin to the auth redirect allowlist. Enable email confirmation and configure delivery according to the deployment. Sessions are held in memory. Reloading may require signing in again.
 4. Sign in as a buyer. In **Playground**, set the field list, cap and penalty. Import cases as a JSON array. Seal the cases or export a private copy. Post the challenge after reviewing all public terms.
 5. In a different account, open the listing and upload or write a specialist. The buyer can read its content, version and price. An ordinary competing bidder cannot read those rules. Quotes use up to two decimal places in USD.
 6. As buyer, open **Challenges → Mine**, choose the listing, load the original cases and compare. If the bid revision changes, reopen the listing and re-evaluate. Closing publishes buyer-reported totals and a winning ID where applicable. Archiving hides the listing from the public board.
 
 A seller can also use the [JavaScript SDK](sdk/README.md). It takes a short-lived user session and sends only the selected submission fields. Keep secrets and credentials outside the repository.
+
+## Pay a winning specialist
+
+The buyer pays the winning price once for the entire review. A $0.30 bid costs 0.30 USDC even when the review contains multiple cases. Free reviews and challenges without a winner have no payment step. The exchange has no escrow, automated collection or platform fee. The separate x402 purchase path still uses devnet.
+
+1. On the server, supply `SUPABASE_SERVICE_ROLE_KEY` from a private secret store. Never put it in a browser build, a VITE variable, the companion or a commit. The server checks the caller’s session and derives both parties and the amount from the closed challenge. Optional HTTPS overrides are `SOLANA_RPC_DEVNET` and `SOLANA_RPC_MAINNET`. A network identity check precedes each RPC session.
+2. As the winner, open **Challenges → Closed** and choose the listing. Check the wallet address you control carefully before locking it. Both networks use this address. You cannot change it after confirmation.
+3. As the buyer, open that listing. Pick Phantom or Solflare, connect and review the network, destination, USDC amount, token account rent and SOL fee. The default network uses test tokens. A devnet receipt never settles a mainnet bill. Switch to mainnet only when ready to sign a real, irreversible payment.
+4. Approve the reviewed terms and sign in the wallet. The server checks the signed message against the expected instructions and stores the signature before one broadcast. If you lose the connection, reopen the listing and recheck the existing payment. While an attempt is still valid another session must wait. A finalized matching transfer produces a receipt with a Solana Explorer link.
+
+The ledger reveals the transfer, wallet addresses, amount and a random reference. The memo contains no cases, labels or challenge identifiers. RPC providers see queried public accounts. Keep test wallets separate from wallets that hold real assets.
 
 ## Input format
 
@@ -95,7 +107,7 @@ A zero or negative net gain cannot win. Ties prefer fewer new errors, lower quot
 
 ![Two specialists carry a key to an underground vault marked with the SOURCE pine.](docs/art/vault.webp)
 
-Use **Playground → Orbio Incognito** for private inference. Review the projected JSON, model and rates, then use the [local runner](runner/README.md). Use Connect for a paired session, or use the one-job link or file workflow. No API key belongs in a form or the app server. Paid jobs need a working Orbio account with access to the selected route. The local review cap does not limit provider charges.
+Use **Playground → Orbio Incognito** for private inference. Review the projected JSON, model and rates, then use the [local runner](runner/README.md). Use Connect for a paired session, or use the one-job link or file workflow. Keep API keys off the hosted site. For a single synthetic call run `node connect/probe.mjs` after installing the runner. The five-minute form binds only to loopback, checks the quote twice and allows one submission. Use a temporary key and revoke it after testing. Paid jobs need a working Orbio account with access to the selected route. The local review cap does not limit provider charges.
 
 A vault encrypts each record with fresh ML-KEM-768 key establishment, HKDF and AES-256-GCM. Your passphrase protects the recovery seed. Back up the encrypted vault and the recovery key separately. A browser reset can destroy the only local copy. See [SECURITY.md](SECURITY.md) for trust boundaries and limitations.
 
@@ -111,7 +123,7 @@ npx playwright install chromium
 npm run test:browser
 ```
 
-The Node tests use a disposable PostgreSQL database, the actual migrations, and independent checks for projection, invalid rules, replay, tampering, recovery and the runner. The browser suite uses synthetic users and PostgreSQL for role testing. No live accounts are created. For optional read-only checks against the configured exchange, public Meteora feed and private model catalogue, use `SOURCE_ONLINE=1 npm run test:browser`. Set `SOURCE_CHROME` to use an existing Chrome executable. The browser suite does not submit a paid job. The evaluator tests use real key encapsulation, authenticated encryption and signatures with simulated hardware evidence. Payment tests use a local signer and simulated facilitator and RPC. These tests do not demonstrate hardware attestation or live payment settlement.
+The Node tests use a disposable PostgreSQL database, the actual migrations, and independent checks for projection, invalid rules, replay, tampering, recovery and the runner. The browser suite uses synthetic users and PostgreSQL for role testing. No live accounts are created. For optional read-only checks against the configured exchange, public Meteora feed and private model catalogue, use `SOURCE_ONLINE=1 npm run test:browser`. Set `SOURCE_CHROME` to use an existing Chrome executable. The browser suite does not submit a paid job. The evaluator tests use real key encapsulation, authenticated encryption and signatures with simulated hardware evidence. Settlement tests check a recorded finalized devnet transfer, wallet signatures, the database guards, duplicate sends, lost responses, failed transactions and cross-network isolation. Browser tests simulate the wallet, facilitator and chain response. These tests never broadcast a transfer, debit a real account or certify a production enclave.
 
 ## Project map
 
