@@ -1,7 +1,12 @@
+# Generated routing and database types
 src/routeTree.gen.ts
 src/integrations/supabase/types.ts
-.output
+
+# npm manages lockfile formatting
 package-lock.json
 runner/package-lock.json
+
+# Build output and caches
+.output
 .nitro
 .tanstack
