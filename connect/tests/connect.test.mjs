@@ -342,3 +342,97 @@ test('Actual stdio MCP negotiation and example replay, read-only by default', as
   const out = await client.callTool({ name: 'source_compare', arguments: { market: MARKETS[0].id } })
   assert.equal(JSON.parse(out.content[0].text).caseCount, 13)
 })
+
+import { catalogue } from '../orbio.mjs'
+import { probe } from '../probe.mjs'
+const offer = {
+  provider: 'phala',
+  id: 'qwen/qwen4-35b-a3b',
+  maxOutput: 4096,
+  context: 4096,
+  pricing: { prompt: '0.00000006', completion: '0.00000036' },
+}
+test('Catalogue returns usable private routes and no extra provider data', async () => {
+  const listing = await catalogue(async (...args) => {
+    assert.deepEqual(args, ['Orbio', 'https://api.orbio.so/api/v1/incognito/models'])
+    return {
+      data: [
+        null,
+        { ...offer, extra: 'discard' },
+        offer,
+        { ...offer, id: 'bad rate', pricing: {} },
+        { ...offer, provider: 'public' },
+      ],
+    }
+  })
+  assert.deepEqual(listing, { data: [{ ...offer, uncensored: false }] })
+  for (const bad of [
+    { maxOutput: 255 },
+    { pricing: { prompt: -1, completion: null } },
+    { context: 'n/a' },
+  ])
+    await assert.rejects(
+      catalogue(async () => ({ data: [{ ...offer, ...bad }] })),
+      /No usable/
+    )
+})
+test('One-time form refuses other origins and duplicate use, redacts key and receipt', async (t) => {
+  let count = 0
+  const f = await probe({
+    call: async () => ({ data: [offer] }),
+    clientFactory: ({ apiKey }) => ({
+      request: async (q) => {
+        count++
+        assert.equal(await apiKey(), 'local-test-only')
+        assert.equal(q.maxTokens, 256)
+        assert.match(q.prompt, /collect fees/)
+        return {
+          provider: offer.provider,
+          model: offer.id,
+          text: '{"decision":false}',
+          receiptId: 'private-receipt',
+          evidence: { provider: offer.provider, receipt: true },
+        }
+      },
+    }),
+  })
+  t.after(f.close)
+  const headers = { origin: new URL(f.url).origin }
+  const page = await fetch(f.url)
+  assert.match(await page.text(), /0.00009600/)
+  assert.equal(page.headers.get('cache-control'), 'no-store')
+  const body = new URLSearchParams({ key: 'local-test-only', consent: 'once' })
+  assert.equal(
+    (await fetch(f.url, { method: 'POST', headers: { origin: 'https://other.invalid' }, body })).status,
+    403
+  )
+  const outcomes = await Promise.allSettled(
+    [1, 2].map(() => fetch(f.url, { method: 'POST', headers, body }))
+  )
+  const good = outcomes.filter((r) => r.value?.ok)
+  assert.equal(good.length, 1)
+  const receipt = await good[0].value.text()
+  assert.match(receipt, /false \(correct\)/)
+  assert.doesNotMatch(receipt, /local-test-only|private-receipt/)
+  assert.equal(count, 1)
+})
+test('A changed rate prevents even a single model call', async (t) => {
+  let count = 0,
+    n = 0
+  const f = await probe({
+    call: async () => ({
+      data: [++n === 1 ? offer : { ...offer, pricing: { ...offer.pricing, completion: '0.001' } }],
+    }),
+    clientFactory: () => {
+      count++
+    },
+  })
+  t.after(f.close)
+  const response = await fetch(f.url, {
+    method: 'POST',
+    headers: { origin: new URL(f.url).origin },
+    body: new URLSearchParams({ key: 'local-test-only', consent: 'once' }),
+  })
+  assert.equal(response.status, 409)
+  assert.equal(count, 0)
+})
