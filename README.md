@@ -1,6 +1,14 @@
-# SOURCE
+# ![SOURCE](docs/art/source.webp)
 
-A private inference market for testing AI specialists against your agent's mistakes. A buyer publishes the question, allowed field names, deadline and maximum quote. Sellers offer versioned rules. The buyer scores each eligible entry on private labelled cases in their browser.
+<p align="center">
+  <a href="#run-locally">Setup</a> ·
+  <a href="#connect-services">Connect</a> ·
+  <a href="#reading-the-score">Scoring</a> ·
+  <a href="#private-models-and-storage">Privacy</a> ·
+  <a href="sdk/README.md">SDK</a>
+</p>
+
+**SOURCE** is a private inference market for testing AI specialists against your agent's mistakes. A buyer publishes the question, allowed field names, deadline and maximum quote. Sellers offer versioned rules. The buyer scores each eligible entry on private labelled cases in their browser.
 
 **First experiment.** Open **Markets → Meteora SOL/USDC LP intent → Run comparison**. The example agent misses six of thirteen cases. Two entries fix five of its mistakes and introduce one new error each. At the default two-point penalty they both score three. Select either to inspect each decision. Now turn off `requested_pct` and compare again.
 
@@ -27,6 +35,8 @@ npm start
 The Node server serves the compiled client, the private model catalogue, downloads for the companion and runner, and a limited set of authentication and exchange endpoints. The default bind address is loopback. Set `HOST` and `PORT` when running under a hosting platform. Use HTTPS for remote clients. Use the same origin on every visit to access a browser's stored vault.
 
 ## Connect services
+
+![A specialist pairs a field radio with a station across the lake.](docs/art/relay.webp)
 
 Open **Playground → Connect**. For a first run, install the two local components and start Connect in a second terminal. Use the exact origin shown in Connect for the last argument.
 
@@ -70,6 +80,8 @@ The local rules engine supports up to 5,000 cases. JSON rules support 40 ordered
 
 ## Reading the score
 
+![Two specialists compare corrections and new errors on monitors in a mountain cabin.](docs/art/review.webp)
+
 `score = corrections − penalty × newly introduced errors`
 
 A zero or negative net gain cannot win. Ties prefer fewer new errors, lower quote, fewer declared fields and finally a stable ID. A higher accuracy alone may still cost more than the corrections are worth.
@@ -80,6 +92,8 @@ A zero or negative net gain cannot win. Ties prefer fewer new errors, lower quot
 - Exported reports include all cases and rules in readable form. **Verify report** replays deterministic scoring and compares input and output hashes. It cannot authenticate a self-reported dataset or an external model decision.
 
 ## Private models and storage
+
+![Two specialists carry a key to an underground vault marked with the SOURCE pine.](docs/art/vault.webp)
 
 Use **Playground → Orbio Incognito** for private inference. Review the projected JSON, model and rates, then use the [local runner](runner/README.md). Use Connect for a paired session, or use the one-job link or file workflow. No API key belongs in a form or the app server. Paid jobs need a working Orbio account with access to the selected route. The local review cap does not limit provider charges.
 
