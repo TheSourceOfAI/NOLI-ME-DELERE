@@ -18,6 +18,12 @@ Start with **Meteora → Read live pools** or choose the code review market, sel
 
 For any additional service, copy `connect/.env.example` to `connect/.env.local`, restrict it to your user and set only the values needed. Restart Connect after changes. Environment variables take precedence. Do not use a shared server. A session can read information from multiple sources. Use separate processes and credentials for different projects.
 
+## One-call private inference check
+
+After installing the two lockfiles, run `node connect/probe.mjs` on your own computer. Open the temporary 127.0.0.1 URL printed in the terminal. Verify the estimate, the synthetic record and the route. Use a short-lived, limited Orbio API key in that form only. Do not send it to the site or paste it into a message. The form expires in five minutes and accepts one approval. It checks the quote again, sends at most one generation request through the Incognito SDK and displays a redacted receipt fingerprint. No secret or receipt is written to disk by the probe. Close the tab and revoke the test key afterwards. If interrupted, check provider billing before starting another test.
+
+The paired catalogue operation reads public Orbio model metadata only. The companion checks current prices again for every private request.
+
 ## Data sources
 
 | Provider | Local setup and behaviour |

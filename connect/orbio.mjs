@@ -161,3 +161,39 @@ export async function infer(
     throw new Notice('Private inference stopped. Check receipts and charges before any retry.')
   }
 }
+
+// Return only the public fields used by the route picker. Never send credentials.
+export async function catalogue(call = api()) {
+  const listing = await call('Orbio', gateway + '/incognito/models')
+  const data = []
+  const seen = new Set()
+  const rate = (x) =>
+    ['string', 'number'].includes(typeof x) && String(x).trim() && Number.isFinite(+x) && +x >= 0
+  for (const m of Array.isArray(listing?.data) ? listing.data : []) {
+    if (
+      !['phala', 'near', 'orbio-private'].includes(m?.provider) ||
+      typeof m.id !== 'string' ||
+      !/^[\w./:-]{1,160}$/.test(m.id) ||
+      !Number.isSafeInteger(m.maxOutput) ||
+      m.maxOutput < 256 ||
+      !Number.isSafeInteger(m.context) ||
+      m.context < 1 ||
+      !rate(m.pricing?.prompt) ||
+      !rate(m.pricing?.completion)
+    )
+      continue
+    const id = m.provider + ':' + m.id
+    if (seen.has(id)) continue
+    seen.add(id)
+    data.push({
+      provider: m.provider,
+      id: m.id,
+      context: m.context,
+      maxOutput: m.maxOutput,
+      pricing: { prompt: String(m.pricing.prompt), completion: String(m.pricing.completion) },
+      uncensored: m.uncensored === true,
+    })
+  }
+  check(data.length, 'No usable private routes. Retry the catalogue.')
+  return { data }
+}

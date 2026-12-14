@@ -7,7 +7,7 @@ import { importRows } from './imports.mjs'
 import { pool, pools } from './solana.mjs'
 import { attest, policy } from './attest.mjs'
 import { paymentQuote } from './payments.mjs'
-import { orbio, infer, quote } from './orbio.mjs'
+import { orbio, infer, quote, catalogue } from './orbio.mjs'
 
 export async function bridge({
   origin,
@@ -56,6 +56,8 @@ export async function bridge({
         return auth.balance()
       case 'revoke':
         return auth.revoke()
+      case 'models':
+        return catalogue(request)
       case 'quote':
         return quote(x.request, request)
       case 'inference':
