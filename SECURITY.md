@@ -1,5 +1,7 @@
 # Security and data boundaries
 
+[Data visibility](#where-the-data-goes) · [Vault](#vault) · [Rules and bids](#rules-and-bids) · [Connect pairing](#connect-pairing) · [Runner](#runner) · [Reporting](#reporting-problems) · [Dependencies](#dependency-review)
+
 ## Where the data goes
 
 | Material | Visible to | Notes |
