@@ -146,3 +146,172 @@ test('private bid lifecycle across four distinct identities', async (t) => {
     assert.equal((await rows('select id from challenges')).length, 0)
   })
 })
+
+// A PostgREST-shaped adapter for the server-only settlement store. PostgreSQL
+// performs the updates, constraints, uniqueness checks and compare-and-set locks.
+import { paymentAction } from '../server/settlement-api.mjs'
+import { Keypair } from '@solana/web3.js'
+import { unsignedTransfer } from '../src/engine/settlement-wire.js'
+import { NETWORKS } from '../src/engine/settlement.js'
+function adapter() {
+  const safe = (x) => {
+    assert.match(x, /^[a-z_]+$/)
+    return '"' + x + '"'
+  }
+  return {
+    from(table) {
+      const params = [],
+        conditions = []
+      const arg = (v) => {
+        params.push(v)
+        return '$' + params.length
+      }
+      let sql = '',
+        fields = '*',
+        single = false
+      return {
+        select(names) {
+          fields = names === '*' ? '*' : names.split(',').map(safe).join(',')
+          return this
+        },
+        eq(k, v) {
+          conditions.push(safe(k) + '=' + arg(v))
+          return this
+        },
+        is(k, v) {
+          assert.equal(v, null)
+          conditions.push(safe(k) + ' is null')
+          return this
+        },
+        insert(raw) {
+          sql =
+            'insert into ' +
+            safe(table) +
+            ' (' +
+            Object.keys(raw).map(safe).join(',') +
+            ') values (' +
+            Object.values(raw).map(arg).join(',') +
+            ')'
+          return this
+        },
+        update(raw) {
+          sql =
+            'update ' +
+            safe(table) +
+            ' set ' +
+            Object.entries(raw)
+              .map(([k, v]) => safe(k) + '=' + arg(v))
+              .join(',')
+          return this
+        },
+        maybeSingle() {
+          single = true
+          return this
+        },
+        then(ok, fail) {
+          const query =
+            (sql || 'select ' + fields + ' from ' + safe(table)) +
+            (conditions.length ? ' where ' + conditions.join(' and ') : '') +
+            (sql ? ' returning ' + fields : '')
+          return rows(query, params)
+            .then(
+              (r) => ({ data: single ? (r[0] ?? null) : r }),
+              (error) => ({ error })
+            )
+            .then(ok, fail)
+        },
+      }
+    },
+  }
+}
+
+test('winning bid payout uses database terms, independent clusters and only one broadcast', async () => {
+  await db.exec('reset role; set role service_role')
+  const payer = Keypair.generate(),
+    address = Keypair.generate().publicKey.toBase58()
+  let sends = 0
+  const rpc = () => ({
+    latestBlockhash: async () => ({
+      blockhash: Keypair.generate().publicKey.toBase58(),
+      lastValidBlockHeight: 250,
+    }),
+    finalizedHeight: async () => 243,
+    transaction: async () => null,
+    seen: async () => true,
+    tokenUnits: async () => '10000000',
+    exists: async () => false,
+    lamports: async () => 10000000,
+    tokenAccountRent: async () => 2039280,
+    send: async () => {
+      sends++
+      return { sent: true }
+    },
+  })
+  const call = (userId, action, extras = {}) =>
+    paymentAction(
+      {
+        challengeId: challenge,
+        network: 'devnet',
+        payer: payer.publicKey.toBase58(),
+        action,
+        ...extras,
+      },
+      { db: adapter(), userId, rpc }
+    )
+  const choice = { confirmed: true, address }
+  assert.equal((await call(spectator, 'status')).ok, false)
+  assert.equal((await call(buyer, 'save', choice)).ok, false)
+  assert.equal((await call(seller, 'save', choice)).ok, true)
+  assert.equal((await call(seller, 'save', choice)).ok, false)
+  assert.equal((await call(seller, 'quote')).ok, false)
+  assert.equal((await call(seller, 'begin', choice)).ok, false)
+  assert.equal((await call(buyer, 'begin', { ...choice, network: 'mainnet' })).ok, false)
+  const { quote } = await call(buyer, 'quote', { amount: 1, payee: 'malicious' })
+  assert.equal(quote.amount, '300000')
+  assert.equal(quote.payee, address)
+  assert.equal(quote.rentLamports, 2039280)
+  const { attempt } = await call(buyer, 'begin', { confirmed: true })
+  const other = await call(buyer, 'begin', {
+    confirmed: true,
+    network: 'mainnet',
+    mainnetConfirmed: true,
+  })
+  assert.equal(other.attempt.mint, NETWORKS.mainnet.mint)
+  assert.notEqual(other.attempt.reference, attempt.reference)
+  assert.equal((await call(buyer, 'begin', { confirmed: true })).state, 'locked')
+  assert.equal(Object.hasOwn((await call(seller, 'status')).settlement, 'attempt_id'), false)
+  const sign = async (a) => {
+    const tx = await unsignedTransfer(a)
+    tx.sign(payer)
+    return tx.serialize().toString('base64')
+  }
+  const input = {
+    settlementId: attempt.settlementId,
+    attemptId: attempt.attemptId,
+    signedTransaction: await sign(attempt),
+  }
+  assert.equal((await call(seller, 'submit', input)).ok, false)
+  assert.equal(
+    (
+      await call(buyer, 'submit', {
+        ...input,
+        signedTransaction: await sign({ ...attempt, amount: '310000' }),
+      })
+    ).ok,
+    false
+  )
+  assert.equal(sends, 0)
+  assert.equal((await call(buyer, 'submit', input)).state, 'submitted')
+  assert.equal((await call(buyer, 'submit', input)).state, 'submitted')
+  assert.equal(sends, 1)
+  await role(spectator)
+  assert.equal((await rows('select address from payout_wallets')).length, 0)
+  assert.equal((await rows('select id from settlements')).length, 0)
+  for (const id of [buyer, seller]) {
+    await role(id)
+    assert.equal((await rows('select network from settlements')).length, 2)
+    await assert.rejects(rows('select attempt_id from settlements'), /permission denied/)
+    await assert.rejects(rows("update settlements set status='paid'"), /permission denied/)
+    await assert.rejects(rows('delete from payout_wallets'), /permission denied/)
+  }
+})
