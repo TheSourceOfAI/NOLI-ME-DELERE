@@ -1,8 +1,11 @@
+# Dependencies and local configuration
 node_modules/
 .env
 .env.*
 !.env.example
 *.local
+
+# Build caches, browser tests and local tooling
 .output/
 .nitro/
 .tanstack/
@@ -16,11 +19,14 @@ playwright-report/
 .DS_Store
 supabase/.temp/
 supabase/.branches/
-# Local private data and runner output
+
+# Inference requests, results and provider receipts
 *.receipts/
 request*.json
 result*.json
 source-*.json
+
+# Vault exports and key material
 *.vault
 *.secret
 *.pem
