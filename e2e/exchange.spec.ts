@@ -318,3 +318,75 @@ test('three isolated browser sessions post, bid, privately review and close', as
   ).toHaveText('1')
   await Promise.all([buyer.close(), seller.close(), stranger.close()])
 })
+
+test('Adversary publishes only hunt terms and scores a submitted detector on the buyer device', async ({
+  browser,
+}) => {
+  const buyer = await browser.newPage({ baseURL: 'http://127.0.0.1:4173' })
+  const seller = await browser.newPage({ baseURL: 'http://127.0.0.1:4173' })
+  await bind(buyer, 'buyer')
+  await buyer.goto('/#playground/adversary')
+  await buyer.getByRole('button', { name: /Try the exit test/i }).click()
+  await buyer.getByLabel(/Correct decision for this variant/i).selectOption('true')
+  await buyer.getByLabel(/What your agent actually decided/i).selectOption('true')
+  await buyer.getByRole('button', { name: /Confirm counterexample/i }).click()
+  await buyer
+    .locator('summary')
+    .filter({ hasText: /create a failure hunt/i })
+    .click()
+  await buyer.getByRole('button', { name: /Export private JSON/i }).click()
+  const pending = buyer.waitForEvent('download')
+  await buyer.getByRole('button', { name: /Export in the clear/i }).click()
+  const privateCases = await readFile(await (await pending).path())
+  await buyer.getByRole('button', { name: /Review public terms for a failure hunt/i }).click()
+  const draft = buyer.locator('dialog')
+  await expect(draft.getByLabel('Public title')).toHaveValue(/^Failure hunt/)
+  await expect(draft.getByLabel('Brief')).not.toHaveValue(/exit the pool|wallet_note|Share \+ exit/)
+  await draft.getByLabel(/Penalty per new error/).fill('1')
+  for (const check of await draft.getByRole('checkbox').all()) await check.check()
+  await draft.getByRole('button', { name: /Post listing/ }).click()
+  await expect(draft).toContainText('penalty must be between 2 and 100')
+  await draft.getByLabel(/Penalty per new error/).fill('2')
+  const post = buyer.waitForRequest(
+    (req) => req.method() === 'POST' && req.url().includes('/rest/v1/challenges')
+  )
+  await draft.getByRole('button', { name: /Post listing/ }).click()
+  const terms = (await post).postDataJSON()
+  expect(terms.market_key).toBe('adversary-hunt')
+  expect(terms.case_count).toBe(13)
+  expect(JSON.stringify(terms)).not.toMatch(
+    /exit the pool|wallet_note|Share \+ exit|audit-|stated-share/
+  )
+  const listing = (p: Page) => p.locator('.listing').filter({ hasText: /Failure hunt/ })
+  await expect(listing(buyer)).toBeVisible()
+  await bind(seller, 'seller')
+  await listing(seller).click()
+  const spec = {
+    specVersion: 1,
+    id: 'polite-prefix',
+    name: 'Polite prefix detector',
+    version: '1.0.0',
+    requires: ['instruction'],
+    default: false,
+    rules: [
+      {
+        id: 'check',
+        when: { field: 'instruction', op: 'startsWith', value: 'please exit' },
+        decide: true,
+      },
+    ],
+  }
+  await seller.locator('dialog textarea').fill(JSON.stringify(spec))
+  await seller.getByRole('button', { name: /submit bid/i }).click()
+  await expect(listing(seller)).toContainText('1 bid')
+  await buyer.getByRole('button', { name: /refresh/i }).click()
+  await expect(listing(buyer)).toContainText('1 bid')
+  await listing(buyer).click()
+  await buyer
+    .locator('dialog input[type=file]')
+    .setInputFiles({ name: 'private.json', mimeType: 'application/json', buffer: privateCases })
+  await buyer.getByRole('button', { name: /review loaded cases/i }).click()
+  await buyer.getByRole('button', { name: /run comparison/i }).click()
+  await expect(buyer.locator('#results h2').first()).toContainText('Polite prefix detector')
+  await Promise.all([buyer.close(), seller.close()])
+})
