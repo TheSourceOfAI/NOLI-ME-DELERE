@@ -25,6 +25,8 @@ supabase/.branches/
 request*.json
 result*.json
 source-*.json
+seed.json
+variants.json
 
 # Vault exports and key material
 *.vault

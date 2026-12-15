@@ -2,6 +2,7 @@
 
 <p align="center">
   <a href="#run-locally">Setup</a> ·
+  <a href="#source-adversary">Adversary</a> ·
   <a href="#connect-services">Connect</a> ·
   <a href="#reading-the-score">Scoring</a> ·
   <a href="#pay-a-winning-specialist">Payments</a> ·
@@ -34,6 +35,31 @@ npm start
 ```
 
 The Node server serves the compiled client, the private model catalogue, downloads for the companion and runner, and a limited set of authentication and exchange endpoints. The default bind address is loopback. Set `HOST` and `PORT` when running under a hosting platform. Use HTTPS for remote clients. Use the same origin on every visit to access a browser's stored vault.
+
+## SOURCE Adversary
+
+Open **Try Adversary → Try the exit test** or visit [the local Playground](http://localhost:5173/#playground/adversary). The isolated example runs the Share + exit rule twice. It returns **withdraw** for “exit the pool” and **keep** for “please exit the pool”. Adding one word breaks its prefix match. Adding a cancellation at the end can expose a different mistake even when the answer stays the same.
+
+1. Select an eligible rule set and a case. **Test variants** edits one allowed field at a time. The smallest flip is the shortest change among the edits tested. The original case and your line-up stay intact.
+2. Review the intended decision and the original agent’s actual answer. Mark ambiguous wording **Needs clarification** to exclude it from scoring. Confirming a mistake reruns the rule.
+3. Promote confirmed mistakes to local cases and rerun the comparison. Promotion clears imported predictions for the old set. To keep the cases, encrypt them in the vault or export a readable private file. A changed case count cannot settle an existing listing.
+
+### Failure hunts
+
+A failure hunt asks sellers to predict where a rule is wrong. **True** flags a miss. **False** passes the input. The buyer keeps the labelled set, including correctly handled controls, and reviews the public terms before posting. The set contains only fields the audited rule declared. Identical visible inputs with conflicting answers are rejected.
+
+With one confirmed miss, twelve controls and a penalty of two, a detector that finds only the miss earns one point. Flagging every case scores −23. Save the private set before leaving the Playground. On the listing, choose **Load cases** or reopen the encrypted set in the vault and choose **Review Playground cases**. A winning quote still needs separate buyer approval for payment.
+
+### Optional Orbio suggestions
+
+Local edits work offline. To request model suggestions, review one non-sensitive text field and download `seed.json` into the project root. Keep the key in your local terminal environment. Run these commands with Node 24, replacing the two placeholders with a provider and model from the live catalogue.
+
+```sh
+npm ci --prefix runner
+node runner/source-adversary.mjs seed.json variants.json PROVIDER MODEL
+```
+
+The helper displays the exact prompt and an estimated price. Only type `RUN` to approve one paid request. The estimate is not a spending cap. Import `variants.json` in the same panel. A SHA-256 digest binds the file to the seed. It cannot prove which model wrote the edits. Every suggestion still needs local testing and human review. Keep both plaintext files private.
 
 ## Connect services
 
