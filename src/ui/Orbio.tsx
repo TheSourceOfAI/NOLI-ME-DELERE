@@ -12,7 +12,7 @@ import {
 import { download, pretty, message, useDesk } from '../models'
 import type { Entry } from '../engine/scoring.js'
 import { Panel, InlineError, Upload } from './parts'
-type Model = {
+export type Model = {
   provider: string
   id: string
   input: number
@@ -21,7 +21,7 @@ type Model = {
   uncensored: boolean
 }
 const name = (m: Model) => m.provider + ' / ' + m.id
-function readRoutes(raw: unknown): Model[] {
+export function readRoutes(raw: unknown): Model[] {
   const rows = Array.isArray(raw) ? raw : (raw as { data?: unknown })?.data
   const models = new Map<string, Model>()
   if (!Array.isArray(rows)) return []

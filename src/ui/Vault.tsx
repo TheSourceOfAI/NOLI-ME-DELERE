@@ -2,7 +2,8 @@ import { useEffect, useState, useRef } from 'react'
 import * as safe from '../vault/vault.js'
 import { useDesk, download, message, fresh, checkedCases, checkedSpec, type Desk } from '../models'
 import { reproduceReport, type Report, type RulesEntry } from '../engine/scoring.js'
-import { getMarket } from '../engine/markets.js'
+import { replayMarket } from './review'
+import type { ChallengeConfig } from '../engine/scoring.js'
 import { Panel, Head, Upload, Sprite, InlineError } from './parts'
 const key = 'source:encrypted:1'
 export function useVault(notify: (text: string) => void) {
@@ -130,7 +131,7 @@ export function VaultPage({ store }: { store: ReturnType<typeof useVault> }) {
       const report = r.payload as Report
       const check = await reproduceReport(report)
       if (!check.ok) throw Error('Reproduction failed. ' + check.problems.join(' '))
-      const m = getMarket(report.market.id)
+      const m = replayMarket(report.market.id, report.cases, report.config)
       if (!m) throw Error('Unknown market. Download the report to inspect it.')
       setDesk({
         ...fresh(m),
@@ -150,10 +151,11 @@ export function VaultPage({ store }: { store: ReturnType<typeof useVault> }) {
         report: undefined,
       })
     } else {
-      const data = r.payload as { marketId: string; cases: unknown }
-      const m = getMarket(data.marketId)
+      const data = r.payload as { marketId: string; cases: unknown; config?: ChallengeConfig }
+      const cases = checkedCases(data.cases)
+      const m = replayMarket(data.marketId, cases, data.config)
       if (!m) throw Error('Unknown market.')
-      setDesk({ ...fresh(m), cases: checkedCases(data.cases), example: false })
+      setDesk({ ...fresh(m), cases, example: false })
     }
     go('playground')
   }

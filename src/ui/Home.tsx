@@ -94,16 +94,17 @@ export function Home() {
             <button className="btn btn-ink btn-lg" onClick={() => start()}>
               Run a challenge <span>↗</span>
             </button>
+            <button className="btn btn-lg" onClick={() => go('playground/adversary')}>
+              <Sprite name="mirror" size={17} /> Try Adversary
+            </button>
             <button
               className="btn btn-lg"
               onClick={() =>
-                document
-                  .getElementById('list')
-                  ?.scrollIntoView({
-                    behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
-                      ? 'instant'
-                      : 'smooth',
-                  })
+                document.getElementById('list')?.scrollIntoView({
+                  behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
+                    ? 'instant'
+                    : 'smooth',
+                })
               }
             >
               Browse markets ↓

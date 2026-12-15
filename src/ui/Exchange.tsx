@@ -1,3 +1,4 @@
+import { parseCases, type ReviewDraft } from './review'
 import { Settlement, type PaymentRequest } from './Settlement'
 import { useEffect, useState } from 'react'
 import { db, type Bid, type Challenge } from '../lib/cloud'
@@ -52,11 +53,18 @@ const localDate = (s: string) =>
   })
 const status = (c: Challenge) =>
   c.status === 'open' && Date.parse(c.deadline) <= Date.now() ? 'Awaiting review' : c.status
-export function PostChallenge({ close }: { close: () => void }) {
+export function PostChallenge({ close, draft }: { close: () => void; draft?: ReviewDraft }) {
   const { desk, account, go, notify } = useDesk()
   const [err, error] = useState(''),
     [busy, setBusy] = useState(false)
-  const { market, cases, config } = desk
+  const { market, cases } = desk
+  const hunt = draft && 'hunt' in draft ? draft.hunt : undefined
+  const [cap, setCap] = useState(draft?.capUsd || desk.config.maxPriceUsd || 1)
+  const [penalty, setPenalty] = useState(draft?.penalty ?? desk.config.regressionPenalty)
+  const config = draft
+    ? { allowedFields: draft.allowedFields, maxPriceUsd: cap, regressionPenalty: penalty }
+    : desk.config
+  const caseCount = draft?.caseCount ?? cases.length
   const date = new Date(Date.now() + 3 * 86400000)
   const defaultEnd = new Date(+date - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
   return (
@@ -76,6 +84,8 @@ export function PostChallenge({ close }: { close: () => void }) {
               !dollars(config.regressionPenalty)
             )
               throw Error('Use up to two decimals for the cap and penalty. The cap must be positive.')
+            if (config.regressionPenalty > 100 || config.regressionPenalty < (hunt?.minPenalty ?? 0))
+              throw Error('The penalty must be between ' + (hunt?.minPenalty ?? 0) + ' and 100.')
             if (!config.allowedFields.length || config.allowedFields.length > 24)
               throw Error('Approve 1–24 public field names.')
             const title = String(form.get('title')).trim(),
@@ -86,10 +96,10 @@ export function PostChallenge({ close }: { close: () => void }) {
               owner_id: account,
               title,
               brief,
-              market_key: market.id,
+              market_key: draft?.marketKey ?? market.id,
               decision_meaning: String(form.get('meaning')).trim(),
               allowed_fields: config.allowedFields,
-              case_count: cases.length,
+              case_count: caseCount,
               cap_usd: config.maxPriceUsd,
               regression_penalty: config.regressionPenalty,
               deadline: new Date(String(form.get('deadline'))).toISOString(),
@@ -109,9 +119,36 @@ export function PostChallenge({ close }: { close: () => void }) {
           Everything in this form is public. Only post the field names, terms and a generic description.
           Save your cases before leaving this browser.
         </p>
+        {draft && (
+          <>
+            <p>
+              <strong>{hunt ? 'Failure hunt' : 'Confirmed Adversary cases'}</strong> · {draft.marketKey}
+            </p>
+            {hunt && (
+              <p>
+                {hunt.misses} confirmed misses · {hunt.controls} controls. Each false alarm costs at
+                least {hunt.minPenalty}.
+              </p>
+            )}
+            <div className="pair">
+              <Price label="Review cap · USD" value={cap} set={setCap} />
+              <Price label="Penalty per new error" value={penalty} max={100} set={setPenalty} />
+            </div>
+            <label className="check">
+              <input type="checkbox" required /> I have kept a private copy of the {caseCount} cases for
+              scoring.
+            </label>
+          </>
+        )}
         <label className="field">
           Public title
-          <input className="input" name="title" defaultValue={market.title} required maxLength={120} />
+          <input
+            className="input"
+            name="title"
+            defaultValue={draft ? (hunt?.title ?? '') : market.title}
+            required
+            maxLength={120}
+          />
         </label>
         <label className="field">
           Brief
@@ -120,7 +157,7 @@ export function PostChallenge({ close }: { close: () => void }) {
             name="brief"
             required
             maxLength={1200}
-            defaultValue={market.summary}
+            defaultValue={draft ? (hunt?.brief ?? '') : market.summary}
           />
         </label>
         <label className="field">
@@ -128,7 +165,7 @@ export function PostChallenge({ close }: { close: () => void }) {
           <input
             className="input"
             name="meaning"
-            defaultValue={market.decisionMeaning}
+            defaultValue={draft?.decisionMeaning ?? market.decisionMeaning}
             required
             maxLength={240}
           />
@@ -144,7 +181,7 @@ export function PostChallenge({ close }: { close: () => void }) {
           />
         </label>
         <p>
-          {cases.length} cases · {money(config.maxPriceUsd)} cap · {config.regressionPenalty}× penalty
+          {caseCount} cases · {money(config.maxPriceUsd)} cap · {config.regressionPenalty}× penalty
         </p>
         <p>Allowed fields · {config.allowedFields.join(', ')}</p>
         <label className="check">
@@ -402,7 +439,7 @@ function Inspect({ c, close, reload }: { c: Challenge; close: () => void; reload
                   their count.
                 </p>
                 <div className="row">
-                  <Upload onRead={(t) => setCases(checkedCases(JSON.parse(t)))}>
+                  <Upload onRead={(t) => setCases(parseCases(t))}>
                     {cases ? cases.length + ' cases loaded' : 'Load cases'}
                   </Upload>
                   <button className="btn btn-ink" onClick={review}>
@@ -455,6 +492,15 @@ export function CloseChallenge({ challenge: c, report }: { challenge: Challenge;
   const [busy, setBusy] = useState(false)
   const r = report.result,
     win = r.entries.find((x) => x.id === r.winnerId)
+  if (r.caseCount !== c.case_count)
+    return (
+      <Panel title="Local experiment">
+        <p>
+          The case count differs from the published terms. Reopen the listing with its original private
+          cases before choosing a winner.
+        </p>
+      </Panel>
+    )
   async function close() {
     if (!db || account !== c.owner_id) return
     if (

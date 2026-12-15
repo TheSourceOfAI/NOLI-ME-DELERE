@@ -1,5 +1,7 @@
 import { Connect, useConnection } from './Connect'
-import { useState, useRef } from 'react'
+import { AdversaryPanel } from './AdversaryPanel'
+import { parseCases, replayMarket, type ReviewDraft } from './review'
+import { useState, useRef, useEffect } from 'react'
 import { MARKETS, getMarket } from '../engine/markets.js'
 import {
   buildReport,
@@ -32,7 +34,7 @@ function Cases({ update }: { update: (d: Partial<Desk>) => void }) {
     [issue, setIssue] = useState('')
   const [limit, setLimit] = useState(15)
   const apply = (text: string) => {
-    const cases = checkedCases(JSON.parse(text))
+    const cases = parseCases(text)
     update({ cases, example: false, entries: desk.entries.filter((e) => e.kind !== 'decisions') })
     setJson('')
     setIssue('')
@@ -294,16 +296,42 @@ export function Playground() {
   const { market, config, cases, entries, challenge } = desk
   const pair = useConnection()
   const [showConnect, setShowConnect] = useState(false)
+  const [casesEpoch, setCasesEpoch] = useState(0)
+  const [showAdversary, setShowAdversary] = useState(location.hash === '#playground/adversary')
+  const [draft, setDraft] = useState<ReviewDraft>()
+  useEffect(() => {
+    const sync = () => setShowAdversary(location.hash === '#playground/adversary')
+    window.addEventListener('hashchange', sync)
+    return () => window.removeEventListener('hashchange', sync)
+  }, [])
+  useEffect(() => {
+    if (!showAdversary) return
+    const id = requestAnimationFrame(() =>
+      document.getElementById('adversary')?.scrollIntoView({ block: 'start' })
+    )
+    return () => cancelAnimationFrame(id)
+  }, [showAdversary])
+  const toggleAdversary = (open: boolean) => {
+    setShowAdversary(open)
+    history.replaceState(history.state, '', open ? '#playground/adversary' : '#playground')
+  }
   const [tab, setTab] = useState('Cases'),
     [running, setRunning] = useState(false),
     [post, setPost] = useState(false)
   const deskRef = useRef(desk)
   deskRef.current = desk
-  const update = (d: Partial<Desk>) => setDesk({ ...desk, report: undefined, ...d })
+  const update = (d: Partial<Desk>) => {
+    if (d.cases && d.cases !== desk.cases) {
+      setCasesEpoch((x) => x + 1)
+      d = { ...d, entries: (d.entries ?? desk.entries).filter((e) => e.kind !== 'decisions') }
+    }
+    setDesk({ ...desk, report: undefined, ...d })
+  }
   const setConfig = (d: Partial<Desk['config']>) => update({ config: { ...config, ...d } })
   const changeMarket = (id: string) => {
     const m = getMarket(id)
     if (m) {
+      setCasesEpoch((x) => x + 1)
       setDesk(fresh(m))
       setTab('Cases')
     }
@@ -350,8 +378,9 @@ export function Playground() {
       if (e.kind !== 'decisions') checkedSpec(e.spec)
       if (e.label != null && typeof e.label !== 'string') throw Error('Invalid label.')
     }
-    const m = getMarket(report.market.id)
+    const m = replayMarket(report.market.id, report.cases, report.config)
     if (!m) throw Error('Unknown market.')
+    setCasesEpoch((x) => x + 1)
     setDesk({
       ...fresh(m),
       config: report.config,
@@ -367,6 +396,14 @@ export function Playground() {
     update({ entries: [...entries.filter((e) => e.id !== entry.id), entry] })
     notify('Imported decisions added. Run the comparison to score them.')
   }
+  const offerChallengeDraft = (terms: ReviewDraft) => {
+    if (!account) {
+      signIn()
+      return
+    }
+    setDraft(terms)
+    setPost(true)
+  }
   return (
     <>
       <Head no="02" title={challenge ? 'Bid review' : 'Playground'}>
@@ -375,6 +412,14 @@ export function Playground() {
           : 'Compare each specialist with your agent on the same labelled cases. Only a confirmed Phala run exports the answer key to its verified worker.'}
       </Head>
       <div className="deskbar">
+        <button
+          className="btn btn-sm"
+          aria-controls="adversary"
+          aria-expanded={showAdversary}
+          onClick={() => toggleAdversary(!showAdversary)}
+        >
+          <Sprite name="mirror" size={16} /> Adversary
+        </button>
         {challenge ? (
           <>
             <b>{challenge.title}</b>
@@ -396,6 +441,7 @@ export function Playground() {
               value={market.id}
               onChange={(e) => changeMarket(e.target.value)}
             >
+              {!getMarket(market.id) && <option value={market.id}>{market.title}</option>}
               {MARKETS.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.title}
@@ -403,7 +449,10 @@ export function Playground() {
               ))}
             </select>
             <span className="label">{desk.example ? 'Example cases' : 'Local cases'}</span>
-            <button className="textbtn small" onClick={() => changeMarket(market.id)}>
+            <button
+              className="textbtn small"
+              onClick={() => changeMarket(getMarket(market.id)?.id ?? MARKETS[0].id)}
+            >
               Reset example
             </button>
             <button
@@ -435,7 +484,15 @@ export function Playground() {
           }}
         />
       )}
-      {post && <PostChallenge close={() => setPost(false)} />}
+      {post && (
+        <PostChallenge
+          draft={draft}
+          close={() => {
+            setPost(false)
+            setDraft(undefined)
+          }}
+        />
+      )}
       <div className="grid-2 workarea">
         <div className="stack">
           <Panel title="Review terms" no="01">
@@ -547,9 +604,28 @@ export function Playground() {
           ) : tab === 'Specialists' ? (
             <Specialists update={update} />
           ) : (
-            <Orbio onImport={addResult} link={pair.link} />
+            <Orbio key={casesEpoch} onImport={addResult} link={pair.link} />
           )}
         </div>
+      </div>
+      <div id="adversary">
+        <Panel no="05" title="Adversary" action={<span className="coord">Local rule tests</span>}>
+          <AdversaryPanel
+            casesEpoch={casesEpoch}
+            update={update}
+            open={showAdversary}
+            onOpen={toggleAdversary}
+            onRerun={run}
+            offerChallengeDraft={offerChallengeDraft}
+            onOpenOrbio={() => {
+              if (challenge) return
+              setTab('Orbio Incognito')
+              requestAnimationFrame(() =>
+                document.querySelector('.workarea .tabs')?.scrollIntoView({ block: 'start' })
+              )
+            }}
+          />
+        </Panel>
       </div>
       {desk.report && <Results key={desk.report.resultDigest} report={desk.report} />}
     </>

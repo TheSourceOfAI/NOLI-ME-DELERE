@@ -1,8 +1,30 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { LOGO_ROWS, SPRITES, spriteSize, rowsToPath } from '../pixel/sprites.js'
 import { message, useDesk } from '../models'
+const adversarySprites = {
+  // adversary: a pine and its hollow mirror image, split down the middle
+  mirror: [
+    '....#..#....',
+    '...##..##...',
+    '..###..#.#..',
+    '...##..##...',
+    '..###..#.#..',
+    '.####..#..#.',
+    '..###..#.#..',
+    '.####..#..#.',
+    '#####..#####',
+    '....#..#....',
+    '....#..#....',
+    '...##..##...',
+  ],
+}
 export function Sprite({ name, size = 18 }: { name: string; size?: number }) {
-  const rows = name === 'pine' ? LOGO_ROWS : (SPRITES[name] ?? SPRITES.dot)
+  const rows =
+    name === 'pine'
+      ? LOGO_ROWS
+      : name === 'mirror'
+        ? adversarySprites.mirror
+        : (SPRITES[name] ?? SPRITES.dot)
   const { width, height } = spriteSize(rows)
   return (
     <svg className="px" aria-hidden viewBox={'0 0 ' + width + ' ' + height} width={size} height={size}>
