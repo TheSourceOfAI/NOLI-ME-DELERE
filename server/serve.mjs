@@ -16,13 +16,20 @@ export const server = createServer((req, res) => {
   res.setHeader('Referrer-Policy', 'no-referrer')
   res.setHeader(
     'Content-Security-Policy',
-    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' http://127.0.0.1:* https://api.orbio.so; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'"
+    "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' http://127.0.0.1:* https://api.orbio.so https://huggingface.co https://*.hf.co https://*.huggingface.co https://raw.githubusercontent.com; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'"
   )
   marketAPI(req, res, async () => {
     if (!['HEAD', 'GET'].includes(req.method)) return res.writeHead(405).end()
     const path = req.url.split('?')[0]
     const asset = path === '/' ? '/index.html' : path
-    if (!/^\/(?:assets\/[A-Za-z0-9_.-]+|favicon\.svg|index\.html)$/.test(asset))
+    if (asset === '/noli-replay.mjs' || asset === '/noli-redact.py') {
+      res.setHeader('Content-Disposition', 'attachment; filename="' + asset.slice(1) + '"')
+    }
+    if (
+      !/^\/(?:assets\/[A-Za-z0-9_.-]+|noli-replay\.mjs|noli-redact\.py|favicon\.svg|index\.html)$/.test(
+        asset
+      )
+    )
       return res.writeHead(404).end()
     try {
       const data = await readFile(new URL('../dist' + asset, import.meta.url))
@@ -39,5 +46,5 @@ export const server = createServer((req, res) => {
     }
   })
 }).listen(port, process.env.HOST || '127.0.0.1', () =>
-  console.log('SOURCE ready at http://127.0.0.1:' + port)
+  console.log('NOLI ready at http://127.0.0.1:' + port)
 )
