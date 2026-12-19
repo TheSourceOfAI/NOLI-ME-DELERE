@@ -1,0 +1,136 @@
+#replay {
+  scroll-margin-top: 96px;
+  margin: 24px 0;
+}
+#replay .rp .btn {
+  white-space: normal;
+  max-width: 100%;
+}
+#replay .ledger-wrap {
+  overflow-x: auto;
+}
+#replay .rp [role='tablist'] {
+  flex-wrap: wrap;
+}
+#replay .rp .stack {
+  gap: var(--gap, 12px);
+}
+#replay .rp .label {
+  overflow-wrap: anywhere;
+}
+.rp-step {
+  display: grid;
+  gap: 12px;
+  border-top: 2px solid var(--ink);
+  padding-top: 14px;
+  min-width: 0;
+}
+.rp-step > * {
+  min-width: 0;
+}
+.rp-next {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  border: 1px solid var(--ink);
+  box-shadow: 4px 4px 0 0 var(--ink);
+  padding: 9px 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.rp-inline {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: end;
+}
+@media (min-width: 620px) {
+  .rp-inline {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .rp-inline:has(> .field + .field) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.rp-engine {
+  border: 1px solid var(--ink);
+  padding: 12px;
+  min-width: 0;
+}
+.rp-preview {
+  max-height: 300px;
+}
+.rp-spans {
+  border: 1px solid var(--ink);
+  max-height: 260px;
+  overflow-y: auto;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.rp-spans > li + li {
+  border-top: 1px solid var(--ink);
+}
+.rp-span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  width: 100%;
+  padding: 6px 10px;
+  border: 0;
+  background: var(--paper);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  font-size: 12px;
+  min-width: 0;
+}
+.rp-span:hover {
+  background-image: var(--dither-12);
+  background-size: 4px 4px;
+}
+.rp-span:focus-visible {
+  outline-offset: -3px;
+}
+.rp-span[aria-pressed='true'] .chip-box {
+  background: var(--ink);
+}
+.rp-span[aria-pressed='false'] {
+  background-image: var(--dither-12);
+  background-size: 4px 4px;
+}
+.rp-excerpt {
+  flex: 1 1 220px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.rp-file {
+  cursor: pointer;
+}
+.rp-file:focus-within {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.rp .ledger td.small {
+  font-size: 11px;
+}
+
+#replay .rp-notice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  border: 1px solid var(--ink);
+  padding: 12px 14px;
+  font-size: 13px;
+}
+#replay .codeblock {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#replay .row,
+#replay .row-between {
+  flex-wrap: wrap;
+}

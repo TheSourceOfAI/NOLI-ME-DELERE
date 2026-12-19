@@ -1,7 +1,21 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { LOGO_ROWS, SPRITES, spriteSize, rowsToPath } from '../pixel/sprites.js'
 import { message, useDesk } from '../models'
-const adversarySprites = {
+const extraSprites = {
+  tape: [
+    '##################',
+    '#................#',
+    '#..############..#',
+    '#.#............#.#',
+    '#.#.##.####.##.#.#',
+    '#.#.##.####.##.#.#',
+    '#.#............#.#',
+    '#..############..#',
+    '#................#',
+    '#..############..#',
+    '#.#..#..##..#..#.#',
+    '##################',
+  ],
   // adversary: a pine and its hollow mirror image, split down the middle
   mirror: [
     '....#..#....',
@@ -22,8 +36,8 @@ export function Sprite({ name, size = 18 }: { name: string; size?: number }) {
   const rows =
     name === 'pine'
       ? LOGO_ROWS
-      : name === 'mirror'
-        ? adversarySprites.mirror
+      : name === 'mirror' || name === 'tape'
+        ? extraSprites[name]
         : (SPRITES[name] ?? SPRITES.dot)
   const { width, height } = spriteSize(rows)
   return (
@@ -36,7 +50,7 @@ export function Head({ no, title, children }: { no: string; title: string; child
   return (
     <div className="pagehead">
       <div>
-        <div className="label kicker">SOURCE / {no}</div>
+        <div className="label kicker">NOLI / {no}</div>
         <h1 className="display">{title}</h1>
       </div>
       <div className="lede">{children}</div>
