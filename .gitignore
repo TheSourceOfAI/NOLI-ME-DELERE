@@ -27,6 +27,10 @@ result*.json
 source-*.json
 seed.json
 variants.json
+scan*.json
+spans*.json
+noli-me-delere-replay-*.json
+__pycache__/
 
 # Vault exports and key material
 *.vault

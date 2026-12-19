@@ -4,6 +4,7 @@
   <a href="#run-locally">Quick start</a> ·
   <a href="#how-a-challenge-works">Challenges</a> ·
   <a href="#reading-the-score">Scoring</a> ·
+  <a href="#noli-replay">Replay</a> ·
   <a href="#adversary">Adversary</a> ·
   <a href="#connect-services">Connect</a> ·
   <a href="#pay-a-winning-specialist">Payments</a> ·
@@ -81,6 +82,24 @@ Only a positive score can win. Ties favour fewer new errors, then a lower quote,
 - **Check robustness** by dropping one case at a time. This shows how much a particular case matters to the result.
 - **Compare quotes** against the fields each rule needs. An extra field can expose information even if the price stays the same.
 - **Verify a report** to replay deterministic scoring and compare input and output hashes. Reports contain readable cases and rules. Replay cannot authenticate a self-reported dataset or an external model’s decision.
+
+## NOLI Replay
+
+Open [Try Replay](http://localhost:5173/#playground/replay) and press **Run local rules**. Pick another rule set and run it against the same cases. The comparison shows which mistakes each engine fixed, which answers it broke and the cost per correction when a price is available. Change the task wording or compare masked and raw inputs to see where decisions flip. Each variant needs its own run.
+
+**NOLI Redact** can scan the task and approved text fields for patterns in your browser. For an optional second pass, use the [local Privacy Filter helper](public/noli-redact.py). Keep the plaintext `scan.json` file private. The returned `spans.json` contains positions and labels bound to that scan. Both detectors can miss personal information, so read the full preview before approving it.
+
+| Engine | How to run it |
+| --- | --- |
+| Local rules | Choose a specialist. No model or account is required. |
+| WebLLM | Check for WebGPU support and approve a model download. Inference runs in your browser. |
+| Ollama | Start Ollama with cloud access disabled. Download [noli-replay.mjs](public/noli-replay.mjs) and the request, then run `node noli-replay.mjs ollama request.json result.json`. |
+| Tinfoil | Follow the runner instructions in Replay. The terminal asks for confirmation before a paid request through the Tinfoil client. |
+| Orbio Incognito | Select a private model from the live catalogue and use the [Orbio runner](runner/README.md). Keep provider keys in the terminal. |
+
+Replay accepts up to 1,000 cases. Use Node 24.22.1 or newer for the standalone model runner. Each request includes the reviewed task, approved fields and numbered rows. The original IDs, answer key, notes and baseline decisions stay in your tab. Sensitive details inside approved text can still reach the selected provider.
+
+Load `result.json` in the same tab. Replay checks the request hash, provider, model and one Boolean decision per row. These checks bind the result to its request. They cannot establish who produced the file. **Download totals only** exports summary metrics without individual cases or answers.
 
 ## Adversary
 
@@ -197,6 +216,7 @@ npx playwright install chromium
 npm run test:browser
 ```
 
+- **Replay** tests check masking, request and result matching, cancellation, score comparisons and mobile layouts. Simulated provider responses keep the suite free of inference charges.
 - **Engine and database** tests run the migrations on a disposable PostgreSQL database and check field selection, invalid rules, replay, tampering, recovery and the runner.
 - **Browser** tests use synthetic users and check role permissions. They simulate the wallet, facilitator and chain response. They create no live accounts and submit no paid jobs.
 - **Evaluator** tests use real key encapsulation, authenticated encryption and signatures with simulated hardware evidence. They cannot certify a production enclave.
