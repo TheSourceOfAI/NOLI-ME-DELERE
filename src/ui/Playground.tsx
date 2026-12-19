@@ -1,4 +1,5 @@
 import { Connect, useConnection } from './Connect'
+import { ReplayPanel } from './ReplayPanel'
 import { AdversaryPanel } from './AdversaryPanel'
 import { parseCases, replayMarket, type ReviewDraft } from './review'
 import { useState, useRef, useEffect } from 'react'
@@ -297,6 +298,17 @@ export function Playground() {
   const pair = useConnection()
   const [showConnect, setShowConnect] = useState(false)
   const [casesEpoch, setCasesEpoch] = useState(0)
+  const [showReplay, setShowReplay] = useState(location.hash === '#playground/replay')
+  useEffect(() => {
+    const sync = () => setShowReplay(location.hash === '#playground/replay')
+    window.addEventListener('hashchange', sync)
+    return () => window.removeEventListener('hashchange', sync)
+  }, [])
+  useEffect(() => {
+    if (!showReplay) return
+    const id = requestAnimationFrame(() => document.getElementById('replay')?.scrollIntoView())
+    return () => cancelAnimationFrame(id)
+  }, [showReplay])
   const [showAdversary, setShowAdversary] = useState(location.hash === '#playground/adversary')
   const [draft, setDraft] = useState<ReviewDraft>()
   useEffect(() => {
@@ -623,6 +635,18 @@ export function Playground() {
               requestAnimationFrame(() =>
                 document.querySelector('.workarea .tabs')?.scrollIntoView({ block: 'start' })
               )
+            }}
+          />
+        </Panel>
+      </div>
+      <div id="replay">
+        <Panel no="06" title="NOLI Replay" action={<span className="coord">Compare engines</span>}>
+          <ReplayPanel
+            state={{ ...desk, casesEpoch }}
+            open={showReplay}
+            onOpen={(open) => {
+              setShowReplay(open)
+              history.replaceState(history.state, '', open ? '#playground/replay' : '#playground')
             }}
           />
         </Panel>

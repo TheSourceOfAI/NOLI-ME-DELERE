@@ -162,7 +162,7 @@ export function App() {
     }
   }, [])
   useEffect(() => {
-    document.title = 'SOURCE · ' + (nav.find((v) => v.toLowerCase() === page) ?? 'Markets')
+    document.title = 'NOLI · ' + (nav.find((v) => v.toLowerCase() === page) ?? 'Markets')
   }, [page])
   const audio = useRef<AudioContext | null>(null)
   function beep() {
@@ -218,14 +218,14 @@ export function App() {
           <div className="page mast-in">
             <a
               className="brand"
-              aria-label="SOURCE home"
+              aria-label="NOLI home"
               href="#markets"
               onClick={() => scrollTo(0, 0)}
             >
               <span className="pine-mark">
-                <Sprite name="pine" size={36} />
+                <Sprite name="tape" size={36} />
               </span>
-              <span className="brand-word">SOURCE</span>
+              <span className="brand-word">NOLI</span>
             </a>
             <nav className="nav" aria-label="Main">
               {links}
@@ -276,7 +276,7 @@ export function App() {
         <footer className="page">
           <div className="end">
             <span>
-              <Sprite name="pine" size={22} /> SOURCE / 01
+              <Sprite name="tape" size={22} /> NOLI / 01
             </span>
             <a href="#vault">ML-KEM-768 vault</a>
             <a href="#observatory">Market activity ↗</a>

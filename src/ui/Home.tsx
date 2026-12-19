@@ -94,6 +94,9 @@ export function Home() {
             <button className="btn btn-ink btn-lg" onClick={() => start()}>
               Run a challenge <span>↗</span>
             </button>
+            <button className="btn btn-lg" onClick={() => go('playground/replay')}>
+              <Sprite name="tape" size={19} /> Try Replay
+            </button>
             <button className="btn btn-lg" onClick={() => go('playground/adversary')}>
               <Sprite name="mirror" size={17} /> Try Adversary
             </button>
