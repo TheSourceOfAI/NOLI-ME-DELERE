@@ -9,13 +9,19 @@ import { pools, pool, watch } from '../connect/solana.mjs'
 import { paymentQuote, purchaseInference } from '../connect/payments.mjs'
 import { check } from '../connect/common.mjs'
 
-export function createSource({ env = {}, exchange, authorize = async () => false } = {}) {
+import { rankRoutes, routeStats } from '../src/engine/routing.js'
+import { routeInference, rulesRoute, ollamaRoute } from './router.mjs'
+export { createExchange, rankRoutes, routeStats, routeInference, rulesRoute, ollamaRoute }
+export { RouteUnavailable } from './router.mjs'
+export { scoreRun, projectReplay, readReplayResult } from '../src/engine/replay.js'
+
+export function createNoli({ env = {}, exchange, authorize = async () => false } = {}) {
   const client = () =>
     exchange ??
     createExchange({
       url: env.SUPABASE_URL,
       publishableKey: env.SUPABASE_PUBLISHABLE_KEY,
-      session: () => ({ userId: env.SOURCE_USER_ID, accessToken: env.SOURCE_SESSION_TOKEN }),
+      session: () => ({ userId: env.NOLI_USER_ID, accessToken: env.NOLI_SESSION_TOKEN }),
     })
   return Object.freeze({
     createChallenge: (terms) => client().createChallenge(terms),
@@ -31,6 +37,11 @@ export function createSource({ env = {}, exchange, authorize = async () => false
     getPool: (id) => pool(id),
     watchWallet: (address, onRow, onStop) => watch(address, env, onRow, onStop),
     prepareRequest: buildRequest,
+    rankRoutes,
+    routeStats,
+    routeInference,
+    rulesRoute,
+    ollamaRoute,
     quoteInference: (request) => quote(request),
     requestInference: (request, signal) => infer(request, { env, signal, authorize, auth: orbio(env) }),
     verifyInference: verifyResult,

@@ -1,9 +1,54 @@
-# SOURCE agent client
+# NOLI agent client
+
+## Install 1.3
+
+Requires Node 24.22.1 or newer. From the repository, run `npm run pack:sdk` after installing the root, runner and connect lockfiles. From an independent project, run `npm install /path/to/noli-sdk-1.3.0.tgz`. The package exports `@noli/sdk`, `@noli/sdk/markets` and the dependency-free `@noli/sdk/routing`. It does not require a registry release.
+
+## One policy, one approved projection
+
+```js
+import { createNoli, rulesRoute, ollamaRoute, scoreRun } from '@noli/sdk'
+import { MARKETS, starterEntries } from '@noli/sdk/markets'
+
+const noli = createNoli()
+const m = MARKETS[0]
+const job = {
+  task: m.task, cases: m.cases,
+  fields: ['instruction', 'requested_pct'],
+  allowedFields: m.defaults.allowedFields,
+}
+const routes = [rulesRoute({entry: starterEntries(m)[0], config: m.defaults})]
+// Optional, with a local model and Ollama cloud disabled
+// routes.push(ollamaRoute('qwen2.5:0.5b'))
+const policy = {privacy: 'device', priority: 'accuracy', maxUsd: 0}
+console.table(noli.rankRoutes(routes, policy))
+const result = await noli.routeInference({job, routes, policy})
+const decisions = m.cases.map((_, i) => result.decisions['c' + String(i + 1).padStart(4, '0')])
+const {corrected, newErrors, net} = scoreRun({cases: m.cases, decisions, penalty: 2})
+console.log(result.id, corrected, newErrors, net)
+```
+
+Pass historical observations in `history` on each candidate. Compare the same model version, reviewed fields, masking and workload. Each observation has `correct`, `caseCount`, `corrected`, `elapsedMs` and `costUsd`. Use null for unknown measurements. Accuracy is total correct divided by total cases. Latency uses timed rows only. Value is total dollars divided by corrections and is unknown if any cost is missing or there are no fixes. A score on a previously seen dataset describes that dataset only.
+
+Choose `accuracy`, `latency` or `value` as priority. Unmeasured values sort last. Remaining metrics break ties in that order, followed by the lower cap, device execution and the route ID. View each exclusion in `reason`. Set a total deadline via `timeoutMs` (default 120000) or pass an AbortSignal as `signal`.
+
+### Trusted adapters
+
+A route is application code. Never load an adapter from a seller or accept a provider's claims about its own privacy or pricing as verified. The SDK cannot sandbox your functions or control another service's billing. A custom route supplies:
+
+- `id`, `provider`, `model`, `available`, optional `history` and an **enforced whole-job cap** in `capUsd`, accurate to six decimals. Reject unknown costs. Keep estimates on the manual runner path.
+- `run(request, {signal, requestHash, capUsd})` returning a v1 result bound to that request. Observe cancellation. Throw `RouteUnavailable` only for confirmed unavailability. No partial batches. The first valid batch wins. No automatic retry of uncertain delivery, invalid results, expired deadlines or denied approvals.
+- For hosted routes, select `privacy: 'private'` and pass `approve` to `routeInference`. It receives the projected request, hash, route ID, cap, remaining USD and signal before dispatch. Return exactly true for each approved off-device or chargeable attempt. The router reserves the entire cap on dispatch even when a later attempt fails.
+- For `requireAttestation: true`, supply a trusted adapter with `attested: true` and both `checkEnvironment({provider,model,requestHash,signal})` and `verifyEvidence({request,result,requestHash,signal})`. Both must independently validate the expected environment or binding and return exactly true. The flag alone never authorises execution. The built-in local adapters do not issue attestations.
+
+A verified request hash establishes which request a result answers. It does not establish the origin of a file, a model's accuracy or a hardware identity. Treat the returned decisions and request hash as private. Agent code owns approval, limits and any downstream actions.
+
+## Exchange
 
 Use the same project origin and publishable key as the web app. Public discovery works without an account. A signed-in seller can submit and withdraw a quote. Reading bids is always subject to the database policies.
 
 ```js
-import { createExchange } from './sdk/exchange.mjs'
+import { createExchange } from '@noli/sdk'
 
 const exchange = createExchange({
   url: process.env.SUPABASE_URL,
@@ -46,21 +91,21 @@ Rule text, the note and the price are visible to the buyer. Only send informatio
 
 ## Connect SDK
 
-Install the runner and connect lockfiles from the [setup guide](../connect/README.md). Use Node 24. The original exchange-only client in exchange.mjs still works without dependencies. Keep local settings outside version control.
+The full Connect companion and its MCP server are available in the repository. The standalone SDK can call the exchange independently. Keep local settings outside version control.
 
 ```js
-import { createSource } from './sdk/index.mjs'
-import { MARKETS, starterEntries } from './src/engine/markets.js'
-const source = createSource({env: process.env})
+import { createNoli } from '@noli/sdk'
+import { MARKETS, starterEntries } from '@noli/sdk/markets'
+const noli = createNoli({env: process.env})
 const m = MARKETS[0]
 const job = {config:m.defaults,entries:starterEntries(m),cases:m.cases}
-console.log(source.compareResults(job).winnerId)
-const request = source.prepareRequest({
+console.log(noli.compareResults(job).winnerId)
+const request = noli.prepareRequest({
   provider:'phala', model:'qwen/qwen4-35b-a3b',
   task:m.task, fields:['instruction'],
   allowedFields:m.defaults.allowedFields, cases:m.cases
 })
-console.log(await source.quoteInference(request))
+console.log(await noli.quoteInference(request))
 ```
 
 Select a currently listed model. To use requestInference, provide ORBIO_API_KEY in the local process and a separate authorisation function when creating the client. The callback receives the quote and exact projected request. Show both to the operator before returning true. Without this callback the request stops before spending. Check verifyInference(request,result) against the original request and review the local receipts. Agent-provided results alone remain untrusted.
@@ -75,12 +120,12 @@ Select a currently listed model. To use requestInference, provide ORBIO_API_KEY 
 | attestEvaluation, verifyReceipt | Send an expressly authorised rules job to the pinned evaluator or check a score receipt. |
 | quotePurchase, purchaseInference | Inspect an x402 quote or make one approved devnet request. |
 
-Public challenge input uses market, title, brief, decisionMeaning, allowedFields, caseCount, capUsd, penalty and deadline (ISO time). Supply the project URL, publishable key and an ordinary member's matching SOURCE_USER_ID and short-lived SOURCE_SESSION_TOKEN, or pass an existing exchange client in createSource. Only named terms are posted. The database enforces scope and admission.
+Public challenge input uses market, title, brief, decisionMeaning, allowedFields, caseCount, capUsd, penalty and deadline (ISO time). Supply the project URL, publishable key and an ordinary member's matching NOLI_USER_ID and short-lived NOLI_SESSION_TOKEN, or pass an existing exchange client in createNoli. Only named terms are posted. The database enforces scope and admission.
 
 A devnet SDK purchase uses an in-memory Solana Kit transaction signer from the caller. A confirm callback receives {quote,input,fields,approval}. Review the exact recipient, amount, endpoint and data. Return the displayed approval digest only after explicit consent. A refusal should return null. Always reconcile the transaction before retrying.
 
 ```js
-const answer = await source.purchaseInference({
+const answer = await noli.purchaseInference({
  signer, fields:['requested_pct'], input:{requested_pct:50},
  confirm: reviewPurchaseWithOperator
 })
@@ -89,7 +134,7 @@ const answer = await source.purchaseInference({
 For stdio configure a client with an absolute path.
 
 ```json
-{"mcpServers":{"source":{"command":"node","args":["/absolute/path/to/connect/mcp.mjs"]}}}
+{"mcpServers":{"noli":{"command":"node","args":["/absolute/path/to/connect/mcp.mjs"]}}}
 ```
 
-Available by default are source_markets, source_compare, source_verify, source_pools, source_challenges, source_quote, source_price, source_verify_receipt and source_preview_write. Private imports are opt-in. The optional source_commit tool requires a preapproved digest from source_preview_write with the exact action and payload. Use create with public terms, submit with {id,bid}, or withdraw with {id}. Review the actual content before whitelisting a digest. Remove the approval from your local environment afterwards. A restarted process with the same setting would grant it again. No secrets belong in tool arguments.
+Available by default are noli_markets, noli_compare, noli_verify, noli_pools, noli_challenges, noli_quote, noli_price, noli_verify_receipt and noli_preview_write. Private imports are opt-in. The optional noli_commit tool requires a preapproved digest from noli_preview_write with the exact action and payload. Use create with public terms, submit with {id,bid}, or withdraw with {id}. Review the actual content before whitelisting a digest. Remove the approval from your local environment afterwards. A restarted process with the same setting would grant it again. No secrets belong in tool arguments.
