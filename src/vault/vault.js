@@ -1,4 +1,4 @@
-// SOURCE vault: client-side authenticated encryption. Pure ES module (WebCrypto +
+// NOLI vault: client-side authenticated encryption. Pure ES module (WebCrypto +
 // @noble/post-quantum); runs in the browser and under node:test.
 //
 // Per record:
@@ -168,7 +168,7 @@ export function parseRecovery(text) {
     throw new VaultError('bad_recovery', 'Recovery file is not valid JSON')
   }
   if (!obj || obj.format !== RECOVERY_FORMAT || typeof obj.secret !== 'string') {
-    throw new VaultError('bad_recovery', 'Not a SOURCE recovery file')
+    throw new VaultError('bad_recovery', 'Not a NOLI recovery file')
   }
   const seed = fromBase64(obj.secret)
   if (seed.length !== 64) throw new VaultError('bad_recovery', 'Recovery secret has the wrong length')
