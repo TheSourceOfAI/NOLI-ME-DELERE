@@ -7,6 +7,45 @@ const Playground = lazy(() => import('./ui/Playground').then((m) => ({ default: 
 import { VaultPage, useVault } from './ui/Vault'
 const Challenges = lazy(() => import('./ui/Exchange').then((m) => ({ default: m.Challenges })))
 const Observatory = lazy(() => import('./ui/Exchange').then((m) => ({ default: m.Observatory })))
+const GITHUB_URL = 'https://github.com/TheSourceOfAI/NOLI-ME-DELERE'
+const GITHUB_LABEL = 'NOLI ME DELERE on GitHub'
+const X_URL = 'https://x.com/UseSourceIntel'
+const X_LABEL = 'NOLI ME DELERE on X'
+
+/** GitHub Primer Octicons, mark-github-24. */
+function GitHubMark() {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M10.226 17.284c-2.965-.36-5.054-2.493-5.054-5.256 0-1.123.404-2.336 1.078-3.144-.292-.741-.247-2.314.09-2.965.898-.112 2.111.36 2.83 1.01.853-.269 1.752-.404 2.853-.404 1.1 0 1.999.135 2.807.382.696-.629 1.932-1.1 2.83-.988.315.606.36 2.179.067 2.942.72.854 1.101 2 1.101 3.167 0 2.763-2.089 4.852-5.098 5.234.763.494 1.28 1.572 1.28 2.807v2.336c0 .674.561 1.056 1.235.786 4.066-1.55 7.255-5.615 7.255-10.646C23.5 6.188 18.334 1 11.978 1 5.62 1 .5 6.188.5 12.545c0 4.986 3.167 9.12 7.435 10.669.606.225 1.19-.18 1.19-.786V20.63a2.9 2.9 0 0 1-1.078.224c-1.483 0-2.359-.808-2.987-2.313-.247-.607-.517-.966-1.034-1.033-.27-.023-.359-.135-.359-.27 0-.27.45-.471.898-.471.652 0 1.213.404 1.797 1.235.45.651.921.943 1.483.943.561 0 .92-.202 1.437-.719.382-.381.674-.718.944-.943" />
+    </svg>
+  )
+}
+
+/** X brand mark. */
+function XMark() {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+    </svg>
+  )
+}
+
 const nav = ['Markets', 'Playground', 'Challenges', 'Vault', 'Observatory']
 const current = () => location.hash.slice(1).split('/')[0] || 'markets'
 function Auth({ close, account }: { close: () => void; account: string | null }) {
@@ -216,21 +255,36 @@ export function App() {
         </a>
         <header className="mast">
           <div className="page mast-in">
-            <a
-              className="brand"
-              aria-label="NOLI home"
-              href="#markets"
-              onClick={() => scrollTo(0, 0)}
-            >
+            <a className="brand" aria-label="NOLI home" href="#markets" onClick={() => scrollTo(0, 0)}>
               <span className="pine-mark">
                 <Sprite name="tape" size={36} />
               </span>
-              <span className="brand-word">NOLI</span>
+              <span className="brand-word">
+                NOLI<span className="long-name"> ME DELERE</span>
+              </span>
             </a>
             <nav className="nav" aria-label="Main">
               {links}
             </nav>
             <div className="mast-tools">
+              <a
+                className="bare social"
+                href={GITHUB_URL}
+                aria-label={GITHUB_LABEL}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <GitHubMark />
+              </a>
+              <a
+                className="bare social"
+                href={X_URL}
+                aria-label={X_LABEL}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <XMark />
+              </a>
               <button
                 className="bare"
                 aria-label={sound ? 'Mute sound' : 'Enable sound'}
