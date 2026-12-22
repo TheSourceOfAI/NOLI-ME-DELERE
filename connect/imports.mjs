@@ -109,7 +109,7 @@ function githubHeaders(token) {
   return {
     Accept: 'application/vnd.github+json',
     ...(token ? { Authorization: 'Bearer ' + token } : {}),
-    'User-Agent': 'source-connect/1.1',
+    'User-Agent': 'noli-connect/1.3',
   }
 }
 async function github({ repo, pr }, env, request) {
@@ -127,7 +127,7 @@ async function github({ repo, pr }, env, request) {
   ])
   check(Array.isArray(files) && Array.isArray(checks?.check_runs), 'Unexpected GitHub response.')
   const complete = files.length === p.changed_files
-  const runs = checks.check_runs.filter((c) => c.name !== 'SOURCE review')
+  const runs = checks.check_runs.filter((c) => !['NOLI review', 'SOURCE review'].includes(c.name))
   const input = {
     diff_summary: redact(p.title),
     lines_changed: p.additions + p.deletions,
@@ -167,7 +167,7 @@ export async function publishCheck({ repo, sha, summary }, env, request = api())
     'Invalid totals.'
   )
   const output = {
-    title: 'SOURCE · buyer-reported review',
+    title: 'NOLI · buyer-reported review',
     summary:
       summary.cases +
       ' cases · ' +
@@ -178,7 +178,7 @@ export async function publishCheck({ repo, sha, summary }, env, request = api())
   }
   const r = await request('GitHub Checks', 'https://api.github.com/repos/' + repo + '/check-runs', {
     headers: githubHeaders(env.GITHUB_CHECKS_TOKEN),
-    body: { name: 'SOURCE review', head_sha: sha, status: 'completed', conclusion: 'neutral', output },
+    body: { name: 'NOLI review', head_sha: sha, status: 'completed', conclusion: 'neutral', output },
   })
   check(
     r?.head_sha === sha && Number.isSafeInteger(r.id),

@@ -10,7 +10,7 @@ import { approvePayload, devnet, mint } from './payments.mjs'
 import { config, check, hash, httpsOrigin } from './common.mjs'
 import { address } from './solana.mjs'
 export function seller(env, spec, facilitator) {
-  check(validateSpec(spec).ok, 'Supply a valid SOURCE specialist rule set.')
+  check(validateSpec(spec).ok, 'Supply a valid NOLI specialist rule set.')
   const payTo = address(env.X402_PAY_TO)
   const amount = env.X402_PRICE_UNITS
   check(
@@ -46,7 +46,7 @@ export function seller(env, spec, facilitator) {
       {
         'POST /v1/decision': {
           accepts: [{ scheme: 'exact', price: { asset: mint, amount }, network: devnet, payTo }],
-          description: 'SOURCE · one specialist decision',
+          description: 'NOLI · one specialist decision',
           mimeType: 'application/json',
         },
       },

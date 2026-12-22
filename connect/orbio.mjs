@@ -137,7 +137,7 @@ export async function infer(
   check(auth.active(), 'Connect an Orbio account first.')
   check(await authorize(q, req), 'Cancelled before using your Orbio balance.')
   const dir = join(
-    env.SOURCE_RECEIPTS || join(homedir(), '.source', 'receipts'),
+    env.NOLI_RECEIPTS || env.SOURCE_RECEIPTS || join(homedir(), '.noli', 'receipts'),
     q.requestHash + '-' + random(6)
   )
   if (store) await mkdir(dir, { recursive: true, mode: 0o700 })

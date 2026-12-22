@@ -97,10 +97,10 @@ export async function bridge({
       try {
         await auth.complete(new URL(req.url, 'http://' + callbackHost).searchParams)
         res.end(
-          'SOURCE · Orbio connected. Return to Connect and refresh status. You may close this tab.'
+          'NOLI · Orbio connected. Return to Connect and refresh status. You may close this tab.'
         )
       } catch {
-        res.writeHead(400).end('Sign-in stopped. Start again in SOURCE Connect.')
+        res.writeHead(400).end('Sign-in stopped. Start again in NOLI Connect.')
       }
       return
     }

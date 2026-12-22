@@ -76,7 +76,7 @@ try {
     }
     default:
       console.log(
-        'SOURCE | node connect/cli.mjs pools [address] | watch WALLET | import params.json | price | attest job.json receipt.json | verify receipt.json | check report.json owner/repo SHA'
+        'NOLI | node connect/cli.mjs pools [address] | watch WALLET | import params.json | price | attest job.json receipt.json | verify receipt.json | check report.json owner/repo SHA'
       )
   }
 } catch (e) {

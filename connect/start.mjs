@@ -22,7 +22,7 @@ try {
   const origin = process.argv[2] || 'http://127.0.0.1:4173'
   const link = await bridge({ env: config(), origin, authorize })
   console.log(
-    'SOURCE Connect · ' +
+    'NOLI Connect · ' +
       link.origin +
       '\nOnly pair with a page you trust to read your enabled sources.\nPaste into Connect → Pair: ' +
       link.code +

@@ -37,7 +37,7 @@ export async function probe({ call, clientFactory = createIncognitoClient, lifet
         Connection: 'close',
       })
       res.end(
-        '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SOURCE · Orbio check</title><style>body{margin:10vh auto;padding:20px;max-width:490px;font:16px/1.55 monospace;color:black;background:white;overflow-wrap:anywhere}h1{border-top:8px solid;padding-top:8px;letter-spacing:.08em}input,button{font:inherit;border:2px solid;padding:12px;width:100%;box-sizing:border-box;margin:8px 0 16px}button{cursor:pointer;background:black;color:white}small{display:block}</style><h1>▟ SOURCE</h1>' +
+        '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NOLI · Orbio check</title><style>body{margin:10vh auto;padding:20px;max-width:490px;font:16px/1.55 monospace;color:black;background:white;overflow-wrap:anywhere}h1{border-top:8px solid;padding-top:8px;letter-spacing:.08em}input,button{font:inherit;border:2px solid;padding:12px;width:100%;box-sizing:border-box;margin:8px 0 16px}button{cursor:pointer;background:black;color:white}small{display:block}</style><h1>▟ NOLI</h1>' +
           body +
           '</html>'
       )
