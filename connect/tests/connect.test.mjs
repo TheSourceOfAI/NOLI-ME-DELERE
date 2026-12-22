@@ -6,7 +6,7 @@ import { api, hash } from '../common.mjs'
 import { orbio, infer } from '../orbio.mjs'
 import { bridge } from '../bridge.mjs'
 import { pools, pool, events, DLMM, parseStream, history } from '../solana.mjs'
-import { createSource } from '../../sdk/index.mjs'
+import { createNoli } from '../../sdk/index.mjs'
 import { MARKETS, starterEntries } from '../../src/engine/markets.js'
 import { createExchange } from '../../sdk/exchange.mjs'
 import bs58 from 'bs58'
@@ -231,7 +231,7 @@ test('OAuth PKCE enforces issuer, state, verifier binding, refresh and one-use c
   assert.equal(calls, 2)
 })
 test('No model call without authorisation; model input is projected', async () => {
-  const source = createSource(),
+  const source = createNoli(),
     m = MARKETS[0]
   const req = source.prepareRequest({
     provider: 'phala',
@@ -280,7 +280,7 @@ test('Exchange SDK posts only explicit public challenge terms', async () => {
       return Response.json([{ id: 'new-id' }])
     },
   })
-  const sdk = createSource({ exchange })
+  const sdk = createNoli({ exchange })
   await sdk.createChallenge({
     market: m.id,
     title: 'Review a change',
@@ -333,13 +333,13 @@ test('Actual stdio MCP negotiation and example replay, read-only by default', as
   const transport = new StdioClientTransport({
     command: process.execPath,
     args: [fileURLToPath(new URL('../mcp.mjs', import.meta.url))],
-    env: { SOURCE_MCP_IMPORTS: 'no', SOURCE_MCP_APPROVED_SHA256: 'off' },
+    env: { NOLI_MCP_IMPORTS: 'no', NOLI_MCP_APPROVED_SHA256: 'off' },
   })
   await client.connect(transport)
   t.after(() => client.close())
   const list = (await client.listTools()).tools.map((t) => t.name)
-  assert(!list.includes('source_import') && !list.includes('source_commit'))
-  const out = await client.callTool({ name: 'source_compare', arguments: { market: MARKETS[0].id } })
+  assert(!list.includes('noli_import') && !list.includes('noli_commit'))
+  const out = await client.callTool({ name: 'noli_compare', arguments: { market: MARKETS[0].id } })
   assert.equal(JSON.parse(out.content[0].text).caseCount, 13)
 })
 
