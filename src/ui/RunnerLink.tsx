@@ -84,7 +84,7 @@ export function RunnerLink({ request, onResult }: RunnerProps) {
     <details className="runner-link">
       <summary>Connect a local runner</summary>
       <p>
-        <a href="/SOURCE-Runner.zip" download>
+        <a href="/NOLI-Runner.zip" download>
           Download runner ↓
         </a>{' '}
         · Node 24. Unzip, then run these commands from the parent of the runner folder. Set

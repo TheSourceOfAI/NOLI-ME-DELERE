@@ -16,7 +16,7 @@ import {
   seedFields,
 } from '../engine/suggest.js'
 
-const COMPANION_FILE = 'SOURCE-Companion.zip'
+const COMPANION_FILE = 'NOLI-Companion.zip'
 const COMPANION_PATH = '/' + COMPANION_FILE
 async function fetchBrowserCatalogue() {
   const response = await fetch('https://api.orbio.so/api/v1/incognito/models', {
@@ -144,7 +144,7 @@ export function SuggestTool({
     }
     setNote(
       `${added} candidate variant${added === 1 ? '' : 's'} added from a user-supplied file${skipped > 0 ? `, ${skipped} skipped as already tested or over the limit` : ''}. ` +
-        `The file names ${out.provider} ${out.model}. SOURCE cannot check that, or any receipt. Each one was run through the rule set here and waits for your review like any other variant.`
+        `The file names ${out.provider} ${out.model}. NOLI cannot check that, or any receipt. Each one was run through the rule set here and waits for your review like any other variant.`
     )
   }
 
@@ -157,7 +157,7 @@ export function SuggestTool({
             The edits above come from fixed tables. If you want a private model to propose wordings as
             well, export one short text field, run a small helper next to your local runner, and load
             what it wrote. Nothing is sent from this page. No key, prompt or request passes through
-            SOURCE.
+            NOLI.
           </p>
           {fields.length === 0 ? (
             <p className="small strong">
@@ -292,14 +292,14 @@ export function SuggestTool({
                           className="codeblock codeblock-wrap adv-pre"
                           tabIndex={0}
                           aria-label="Helper commands"
-                        >{`cd SOURCE\nnpm ci --prefix runner\nnode runner/source-adversary.mjs seed.json variants.json ${picked ? `${picked.provider} ${picked.id}` : 'PROVIDER MODEL'}`}</pre>
+                        >{`cd NOLI\nnpm ci --prefix runner\nnode runner/source-adversary.mjs seed.json variants.json ${picked ? `${picked.provider} ${picked.id}` : 'PROVIDER MODEL'}`}</pre>
                         <p className="small">
                           Needs the extracted companion and Node 24. If you do not have it yet,{' '}
                           <a className="link" href={COMPANION_PATH} download={COMPANION_FILE}>
                             download {COMPANION_FILE}
                           </a>
-                          . Put seed.json in SOURCE/ and save the helper as
-                          SOURCE/runner/source-adversary.mjs, next to runner/source.mjs. The archive
+                          . Put seed.json in NOLI/ and save the helper as
+                          NOLI/runner/source-adversary.mjs, next to runner/source.mjs. The archive
                           ships without installed packages, so run npm ci --prefix runner once after
                           extracting; skip that line afterwards. Set ORBIO_API_KEY in that terminal only
                           and never paste a key here. The helper reads one live quote, prints the exact

@@ -6,6 +6,7 @@ import { DECISION_SCHEMA } from '../engine/replay.js'
 /** Small prebuilt models from the library's own list. f16 variants need the shader-f16 WebGPU feature. */
 export const WEBLLM_MODELS = [
   { id: 'SmolLM2-360M-Instruct-q4f16_1-MLC', name: 'SmolLM2 360M', f16: true },
+  { id: 'SmolLM2-360M-Instruct-q4f32_1-MLC', name: 'SmolLM2 360M (no f16 needed)', f16: false },
   { id: 'Qwen2.5-0.5B-Instruct-q4f16_1-MLC', name: 'Qwen2.5 0.5B', f16: true },
   { id: 'Llama-3.2-1B-Instruct-q4f16_1-MLC', name: 'Llama 3.2 1B', f16: true },
   { id: 'Llama-3.2-1B-Instruct-q4f32_1-MLC', name: 'Llama 3.2 1B (no f16 needed)', f16: false },

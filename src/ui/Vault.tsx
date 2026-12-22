@@ -378,7 +378,7 @@ export function VaultPage({ store }: { store: ReturnType<typeof useVault> }) {
             </p>
             <p className="small">
               Record type, date and count remain visible. Unlocked devices and exported JSON are
-              readable. Keep your key safe. SOURCE can’t reset a lost passphrase without it.
+              readable. Keep your key safe. NOLI can’t reset a lost passphrase without it.
             </p>
           </Panel>
         </div>

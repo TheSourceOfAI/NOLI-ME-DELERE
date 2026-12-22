@@ -45,7 +45,7 @@ function device(which: string) {
       : (scope.phantom?.solana ?? (scope.solana?.isPhantom ? scope.solana : undefined))
   if (!wallet)
     throw Error(
-      'Open SOURCE in the ' +
+      'Open NOLI in the ' +
         which +
         ' wallet browser or install the official ' +
         which +
@@ -219,7 +219,7 @@ function Payment({
     try {
       signed = await wallet.signTransaction(tx)
     } catch {
-      throw Error('Wallet approval was cancelled or failed. SOURCE has not sent a transaction.')
+      throw Error('Wallet approval was cancelled or failed. NOLI has not sent a transaction.')
     }
     if (!active.current) return
     const bytes = signed.serialize()

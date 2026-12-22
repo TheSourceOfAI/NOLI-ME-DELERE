@@ -427,7 +427,7 @@ export function Connect({
     })),
   }
   return (
-    <section className="cx" aria-label="Source Connect">
+    <section className="cx" aria-label="NOLI Connect">
       <div className="cx-head">
         <strong>Connect</strong>
         <span>
@@ -474,8 +474,8 @@ export function Connect({
         <details className="cx-start" open>
           <summary>Start on this device</summary>
           <p>
-            Open the SOURCE folder in your kit, or extract the{' '}
-            <a href="/SOURCE-Companion.zip" download>
+            Open the NOLI folder in your kit, or extract the{' '}
+            <a href="/NOLI-Companion.zip" download>
               companion ZIP ↓
             </a>
             . Use Node 24. Set keys only in <code>connect/.env.local</code>. Run the first two commands

@@ -1,3 +1,4 @@
+import { NOLI_VERSION, RoutePanel } from './RoutePanel'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Sprite } from './parts'
 import {
@@ -604,6 +605,14 @@ function ReplayBody({
           decided. Nothing runs until you press a button, and nothing is paid from this page.
         </p>
         <div className="row">
+          <span className="tag tag-ink">NOLI {NOLI_VERSION}</span>
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() => document.querySelector('.rt')?.scrollIntoView?.({ block: 'start' })}
+          >
+            Route ↓
+          </button>
           <button type="button" className="btn btn-sm" onClick={onReset}>
             Reset Replay
           </button>
@@ -1015,7 +1024,7 @@ function ReplayBody({
         )}
       </section>
 
-      <section className="rp-step" aria-label="Engines">
+      <section className="rp-step" id="replay-engines" aria-label="Engines">
         <h3 className="label label-lg">4 · Run an engine</h3>
         <div className="row" role="tablist" aria-label="Engine">
           {ENGINES.map((e) => (
@@ -1073,6 +1082,27 @@ function ReplayBody({
           )}
         </div>
       </section>
+
+      <RoutePanel
+        entries={state.entries}
+        config={config}
+        variant={current}
+        confirmed={confirmed}
+        runs={scored}
+        scores={scores}
+        addRun={addRun}
+        loadLib={loadLib}
+        detectGpu={detectGpu}
+        cancelKey={JSON.stringify([reviewKey, confirmed])}
+        onOpenEngine={(id) => {
+          setEngine(id)
+          setFileProblems([])
+          setFileNote('')
+          const target = document.getElementById('replay-engines')
+          if (target && typeof target.scrollIntoView === 'function')
+            target.scrollIntoView({ block: 'start' })
+        }}
+      />
 
       <section className="rp-step" aria-label="Comparison">
         <h3 className="label label-lg">5 · Compare</h3>

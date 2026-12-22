@@ -90,7 +90,7 @@ export function Orbio({
       return r.json()
     }
     const sources: [string, (signal: AbortSignal) => Promise<unknown>][] = [
-      ['SOURCE relay', (signal) => read('/api/models', signal)],
+      ['NOLI relay', (signal) => read('/api/models', signal)],
       ['Orbio', (signal) => read('https://api.orbio.so/api/v1/incognito/models', signal)],
     ]
     if (link)
@@ -187,10 +187,10 @@ export function Orbio({
       <details className="case">
         <summary>Get the companion or run a one-call test</summary>
         <p>
-          <a href="/SOURCE-Companion.zip" download>
-            Download SOURCE Companion ↓
+          <a href="/NOLI-Companion.zip" download>
+            Download NOLI Companion ↓
           </a>{' '}
-          · Node 24. Extract the archive and open the SOURCE folder.
+          · Node 24. Extract the archive and open the NOLI folder.
         </p>
         <pre>npm ci --prefix runner{'\n'}node connect/probe.mjs</pre>
         <p>

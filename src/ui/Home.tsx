@@ -1,70 +1,8 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState } from 'react'
+import { TapeDeck } from '../components/tape/TapeDeck'
 import { CATEGORIES, MARKETS } from '../engine/markets.js'
-import { mountLandscape } from '../canvas/landscape.js'
-import { drawRidge } from '../canvas/ridge.js'
 import { useDesk, fresh, money } from '../models'
 import { Sprite } from './parts'
-
-function Viewfinder() {
-  const ref = useRef<HTMLCanvasElement>(null)
-  const [pause, setPause] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
-  const [index, setIndex] = useState(0)
-  const frame = useRef(0)
-  useEffect(() => {
-    const canvas = ref.current!
-    if (index === 1) {
-      const scene = mountLandscape(canvas, { reducedMotion: pause })
-      scene.setPaused(pause)
-      const move = (e: PointerEvent) => scene.setPointer((e.offsetX / canvas.clientWidth) * 2 - 1)
-      if (!pause) canvas.addEventListener('pointermove', move)
-      return () => {
-        scene.destroy()
-        canvas.removeEventListener('pointermove', move)
-      }
-    }
-    let pan = 0
-    const move = (e: PointerEvent) => {
-      pan = (e.offsetX / canvas.clientWidth) * 2 - 1
-    }
-    drawRidge(canvas, frame.current, pan)
-    if (pause) return
-    const timer = setInterval(() => {
-      if (!document.hidden && canvas.getBoundingClientRect().bottom > 0)
-        drawRidge(canvas, ++frame.current, pan)
-    }, 160)
-    canvas.addEventListener('pointermove', move)
-    return () => {
-      clearInterval(timer)
-      canvas.removeEventListener('pointermove', move)
-    }
-  }, [index, pause])
-  return (
-    <figure className="finder">
-      <div className="screen">
-        <canvas
-          ref={ref}
-          key={index}
-          aria-label="A lone traveller by a snowy mountain lake under the crescent moon"
-          role="img"
-        />
-      </div>
-      <figcaption>
-        <button className="scene" onClick={() => setIndex(1 - index)} title="Switch landscape">
-          <span className="crosshair">✛</span> FIELD{' '}
-          {index === 0 ? '01 / SILENT PINES' : '02 / THIRD RIDGE'} <span>⇄</span>
-        </button>
-        <div className="dash" />
-        <button
-          className="motion"
-          aria-label={pause ? 'Play landscape' : 'Pause landscape'}
-          onClick={() => setPause(!pause)}
-        >
-          <Sprite name={pause ? 'play' : 'pause'} size={13} />
-        </button>
-      </figcaption>
-    </figure>
-  )
-}
 
 export function Home() {
   const { go, setDesk } = useDesk()
@@ -78,10 +16,10 @@ export function Home() {
       <section className="hero">
         <div className="story">
           <div className="eyebrow">
-            <span className="bullet" /> Private inference market
+            <span className="bullet" /> Private inference market · 1.3
           </div>
           <h1 className="display">
-            Find what <br />
+            Replay what <br />
             your agent
             <br />
             missed<span>.</span>
@@ -114,7 +52,7 @@ export function Home() {
             </button>
           </div>
         </div>
-        <Viewfinder />
+        <TapeDeck />
       </section>
       <section id="list">
         <div className="divider">
