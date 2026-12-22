@@ -1,4 +1,4 @@
-// SOURCE scoring: compares competing entries against a buyer's labelled cases.
+// NOLI scoring: compares competing entries against a buyer's labelled cases.
 // Pure ES module. Deterministic: same inputs, same result, byte for byte.
 //
 //   score = fixes − regressionPenalty × newErrors
@@ -322,7 +322,7 @@ export async function buildReport({ market, cases, entries, config, createdAt, o
 export async function reproduceReport(report) {
   const problems = []
   if (!isObject(report) || report.reportVersion !== REPORT_VERSION) {
-    return { ok: false, problems: ['not a SOURCE report (reportVersion 1)'] }
+    return { ok: false, problems: ['not a NOLI report (reportVersion 1)'] }
   }
   let result
   try {

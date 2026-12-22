@@ -1,4 +1,4 @@
-// SOURCE ⇄ local runner protocol for "Orbio Incognito" mode. Pure ES module.
+// NOLI ⇄ local runner protocol for "Orbio Incognito" mode. Pure ES module.
 //
 // request  {version:1, provider, model, maxTokens:256, task, fields, cases:[{id, input}]}
 // result   {version:1, provider, model, requestHash, results:[{id, decision}]}

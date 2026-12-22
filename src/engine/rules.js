@@ -1,4 +1,4 @@
-// SOURCE rules engine: versioned, deterministic, declarative specialists.
+// NOLI rules engine: versioned, deterministic, declarative specialists.
 // Pure ES module. No DOM, no network, no clock, no randomness, no eval.
 // The same bounds are enforced again by the database (validate_specialist_spec).
 
