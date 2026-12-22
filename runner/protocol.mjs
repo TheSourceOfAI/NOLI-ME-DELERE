@@ -26,7 +26,7 @@ export function validate(req) {
   requireValue(
     exact(req, ['version', 'provider', 'model', 'maxTokens', 'task', 'fields', 'cases']) &&
       req.version === 1,
-    'Expected a version 1 SOURCE request with no additional fields.'
+    'Expected a version 1 NOLI request with no additional fields.'
   )
   requireValue(
     providers.has(req.provider) && typeof req.model === 'string' && /^[\w./:-]{1,160}$/.test(req.model),

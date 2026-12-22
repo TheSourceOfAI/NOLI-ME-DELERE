@@ -16,7 +16,7 @@ const aborter = new AbortController()
 process.once('SIGINT', () => aborter.abort())
 process.once('SIGTERM', () => aborter.abort())
 const { signal } = aborter
-const usage = `SOURCE · private inference
+const usage = `NOLI · private inference
   node runner/source.mjs doctor [provider] [model]
   node runner/source.mjs link https://app.example.org
   node runner/source.mjs quote request.json

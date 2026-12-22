@@ -1,4 +1,4 @@
-# SOURCE · Orbio Incognito
+# NOLI · Orbio Incognito
 
 Run the private model adapter on a computer you control with Node 24 LTS. From the folder **containing** `runner/` run the following commands.
 
@@ -34,7 +34,7 @@ node runner/source.mjs run request.json result.json
 unset ORBIO_API_KEY
 ```
 
-The quote reads the current private catalogue without submitting any case. The run requires terminal consent or, for an automated job, an explicit `--approve-hash <64-hex-digest>` for this exact request. An output path must be new. Import `result.json` in the same Playground with unchanged inputs and provider. Do not upload the adjacent receipts directory. Results imported into SOURCE are user-supplied decisions. The hash binds request bytes, it does not prove who generated a file.
+The quote reads the current private catalogue without submitting any case. The run requires terminal consent or, for an automated job, an explicit `--approve-hash <64-hex-digest>` for this exact request. An output path must be new. Import `result.json` in the same Playground with unchanged inputs and provider. Do not upload the adjacent receipts directory. Results imported into NOLI are user-supplied decisions. The hash binds request bytes, it does not prove who generated a file.
 
 ## What moves
 

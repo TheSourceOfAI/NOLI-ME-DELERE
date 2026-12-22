@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Save to runner/source-adversary.mjs in the SOURCE Companion folder. Node 24.
+// Save to runner/source-adversary.mjs in the NOLI Companion folder. Node 24.
 import {createHash} from 'node:crypto'
 import {open} from 'node:fs/promises'
 import {createInterface} from 'node:readline/promises'
