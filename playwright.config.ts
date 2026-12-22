@@ -12,7 +12,9 @@ export default defineConfig({
   use: {
     baseURL: origin,
     reducedMotion: 'reduce',
-    launchOptions: { executablePath: process.env.SOURCE_CHROME || undefined },
+    launchOptions: {
+      executablePath: process.env.NOLI_CHROME || process.env.SOURCE_CHROME || undefined,
+    },
   },
   webServer: {
     command: 'node server/serve.mjs',

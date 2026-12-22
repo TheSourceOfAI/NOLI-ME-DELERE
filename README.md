@@ -17,11 +17,11 @@
 An agent reads `exit the pool` and decides to withdraw. Give it `please exit the pool` and it decides to stay. One word flipped the decision. Can a specialist fix that mistake without breaking the cases your agent already gets right?
 
 <details>
-<summary>Preview the new web interface</summary>
+<summary>View the cassette interface</summary>
 
 ![The NOLI ME DELERE homepage with its three-dimensional cassette, playback controls and challenge shortcuts.](docs/art/interface-preview.png)
 
-*Design preview. The local build in this repository still uses the earlier interface.*
+*Reference artwork for the interactive cassette. Use play, pause and winding controls in the local build.*
 
 </details>
 
@@ -100,6 +100,14 @@ Open [Try Replay](http://localhost:5173/#playground/replay) and press **Run loca
 Replay accepts up to 1,000 cases. Use Node 24.22.1 or newer for the standalone model runner. Each request includes the reviewed task, approved fields and numbered rows. The original IDs, answer key, notes and baseline decisions stay in your tab. Sensitive details inside approved text can still reach the selected provider.
 
 Load `result.json` in the same tab. Replay checks the request hash, provider, model and one Boolean decision per row. These checks bind the result to its request. They cannot establish who produced the file. **Download totals only** exports summary metrics without individual cases or answers.
+
+## NOLI 1.3 · Route
+
+Open **Try Replay → Route** or load [the Playground](http://127.0.0.1:4173/?replay=1). Review the visible inputs and choose accuracy, latency or cost per correction. Route ranks past runs on the current input only. An unmeasured route shows unknown until it has evidence. You can run individual engines first to build a comparison.
+
+**Run best eligible route** starts a rule set or an approved, loaded WebLLM model. If the first engine is unavailable, Route tries the next eligible one. Cancel, invalid output and edits prevent partial scores. Results appear under Compare, including regressions and net score. File-based models remain a manual hand-off. A price estimate or a provider name cannot establish an enforceable spending ceiling or verified attestation.
+
+For agent-side automation the [standalone SDK](sdk/README.md) adds local Ollama, trusted adapters, per-attempt approval, cumulative budget reservation and a single deadline. Build it with `npm run pack:sdk`. See the [release notes](CHANGELOG.md) before upgrading.
 
 ## Adversary
 
@@ -222,7 +230,14 @@ npm run test:browser
 - **Evaluator** tests use real key encapsulation, authenticated encryption and signatures with simulated hardware evidence. They cannot certify a production enclave.
 - **Settlement** tests cover a recorded finalised devnet transfer, wallet signatures, database guards, duplicate sends, lost responses, failed transactions and network isolation. They never broadcast a transfer or debit an account.
 
-For optional read-only checks against the configured exchange, public Meteora feed and model catalogue, run `SOURCE_ONLINE=1 npm run test:browser`. Set `SOURCE_CHROME` to use an existing Chrome executable.
+For optional read-only checks against the configured exchange, public Meteora feed and model catalogue, run `SOURCE_ONLINE=1 npm run test:browser`. Set `NOLI_CHROME` to use an existing Chrome executable.
+
+### Additional checks
+
+- `npm run test:connected` uses a disposable PostgreSQL exchange with the repository migrations and real public feeds. It never needs a hosted database key.
+- `npm run test:sdk` builds the standalone tarball, installs it in a fresh consumer and runs the synthetic 13-case example.
+- `npm run test:ollama` needs local Ollama with cloud disabled and qwen2.5:0.5b installed. Set NOLI_OLLAMA_MODEL for another local model.
+- `npm run test:devnet` reads a historical receipt, checks the live devnet quote and reconciles the same payment twice with disposable storage. It never requests a signature or submits a new payment.
 
 ## Project map
 
