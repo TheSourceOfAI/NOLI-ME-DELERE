@@ -127,7 +127,7 @@ export async function settlementAPI(req, res) {
     req.headers['content-type']?.split(';')[0] !== 'application/json' ||
     req.headers['sec-fetch-site'] === 'cross-site'
   )
-    return reply(405, refuse('Open SOURCE directly.'))
+    return reply(405, refuse('Open NOLI directly.'))
   const bearer = req.headers.authorization?.match(/^Bearer ([^\s]{16,8192})$/)?.[1]
   if (!bearer) return reply(401, refuse('Sign in to manage a payout.'))
   const {

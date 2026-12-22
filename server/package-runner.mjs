@@ -17,15 +17,20 @@ export async function runnerBundle() {
   return zipSync(entries, { level: 7, mtime: new Date('2024-01-01T00:00:00Z') })
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
-  await writeFile(new URL('../dist/SOURCE-Runner.zip', import.meta.url), await runnerBundle())
+  await writeFile(new URL('../dist/NOLI-Runner.zip', import.meta.url), await runnerBundle())
 
 export async function companionBundle() {
   const entries = {}
   const add = async (path) => {
-    entries['SOURCE/' + path] = new Uint8Array(await readFile(new URL('../' + path, import.meta.url)))
+    entries['NOLI/' + path] = new Uint8Array(await readFile(new URL('../' + path, import.meta.url)))
   }
   for (const path of [
     'sdk/index.mjs',
+    'sdk/router.mjs',
+    'public/noli-replay.mjs',
+    'src/engine/redact.js',
+    'src/engine/replay.js',
+    'src/engine/routing.js',
     'sdk/exchange.mjs',
     'sdk/README.md',
     'src/engine/markets.js',
@@ -69,7 +74,7 @@ export async function companionBundle() {
   const { name, type, version, engines } = JSON.parse(
     await readFile(new URL('../package.json', import.meta.url), 'utf8')
   )
-  entries['SOURCE/package.json'] = new TextEncoder().encode(
+  entries['NOLI/package.json'] = new TextEncoder().encode(
     JSON.stringify(
       {
         name,
@@ -87,16 +92,16 @@ export async function companionBundle() {
       2
     ) + '\n'
   )
-  entries['SOURCE/README.md'] = new TextEncoder().encode(
-    '# SOURCE Connect\n\n[Start here](connect/README.md) for pairing, provider settings and verification.\n\n[SDK and MCP](sdk/README.md) · [File runner](runner/README.md)\n'
+  entries['NOLI/README.md'] = new TextEncoder().encode(
+    '# NOLI Connect\n\n[Start here](connect/README.md) for pairing, provider settings and verification.\n\n[SDK and MCP](sdk/README.md) · [File runner](runner/README.md)\n'
   )
-  entries['SOURCE/.gitignore'] = new TextEncoder().encode(
+  entries['NOLI/.gitignore'] = new TextEncoder().encode(
     'node_modules/\n.env*\n!.env.example\n*.local\nprivate/\n*.receipts/\n*.key\n*.pem\n'
   )
-  entries['SOURCE/.dockerignore'] = new TextEncoder().encode(
+  entries['NOLI/.dockerignore'] = new TextEncoder().encode(
     '**/node_modules\n**/.env*\n**/*.local\n**/private\n**/.git\n**/*.receipts\n'
   )
   return zipSync(entries, { level: 7, mtime: new Date('2024-01-01T00:00:00Z') })
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
-  await writeFile(new URL('../dist/SOURCE-Companion.zip', import.meta.url), await companionBundle())
+  await writeFile(new URL('../dist/NOLI-Companion.zip', import.meta.url), await companionBundle())

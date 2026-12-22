@@ -31,37 +31,40 @@ export async function listModels(transport = fetch) {
     }))
 }
 export async function marketAPI(req, res, next) {
+  // Existing downloaded manuals still link to these two archives.
+  if (req.url === '/SOURCE-Companion.zip' || req.url === '/SOURCE-Runner.zip')
+    req.url = req.url.replace('SOURCE-', 'NOLI-')
   if (req.url === '/api/settlement')
     return (await import('./settlement-api.mjs')).settlementAPI(req, res)
   if (req.url.startsWith('/rest/') || req.url.startsWith('/auth/')) return exchange(req, res)
-  if (!['/api/models', '/SOURCE-Runner.zip', '/SOURCE-Companion.zip'].includes(req.url)) return next()
+  if (!['/api/models', '/NOLI-Runner.zip', '/NOLI-Companion.zip'].includes(req.url)) return next()
   if (req.method !== 'GET') {
     res.writeHead(405).end()
     return
   }
   try {
-    if (req.url === '/SOURCE-Companion.zip') {
+    if (req.url === '/NOLI-Companion.zip') {
       const file =
         process.env.SOURCE_DEV === '1'
           ? await (await import('./package-runner.mjs')).companionBundle()
-          : await readFile(new URL('../dist/SOURCE-Companion.zip', import.meta.url))
+          : await readFile(new URL('../dist/NOLI-Companion.zip', import.meta.url))
       res
         .writeHead(200, {
           'Content-Type': 'application/zip',
-          'Content-Disposition': 'attachment; filename="SOURCE-Companion.zip"',
+          'Content-Disposition': 'attachment; filename="NOLI-Companion.zip"',
         })
         .end(file)
       return
     }
-    if (req.url === '/SOURCE-Runner.zip') {
+    if (req.url === '/NOLI-Runner.zip') {
       const file =
         process.env.SOURCE_DEV === '1'
           ? await (await import('./package-runner.mjs')).runnerBundle()
-          : await readFile(new URL('../dist/SOURCE-Runner.zip', import.meta.url))
+          : await readFile(new URL('../dist/NOLI-Runner.zip', import.meta.url))
       res
         .writeHead(200, {
           'Content-Type': 'application/zip',
-          'Content-Disposition': 'attachment; filename="SOURCE-Runner.zip"',
+          'Content-Disposition': 'attachment; filename="NOLI-Runner.zip"',
         })
         .end(file)
       return
