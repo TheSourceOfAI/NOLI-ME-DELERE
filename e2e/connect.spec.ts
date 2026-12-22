@@ -7,7 +7,7 @@ const origin = 'http://127.0.0.1:4173'
 async function startPage(page: Page, code: string) {
   await page.goto('/#playground')
   await page.getByRole('button', { name: 'Connect +' }).click()
-  const panel = page.getByRole('region', { name: 'Source Connect' })
+  const panel = page.getByRole('region', { name: 'NOLI Connect' })
   await panel.getByLabel('Pairing code').fill(code)
   await panel.getByRole('button', { name: 'Pair device' }).click()
   await expect(panel.getByText(/Paired until/)).toBeVisible()
@@ -66,17 +66,17 @@ test('Bridge pairing, label review, fresh scoring and expiration of browser acce
   }
 })
 test('Companion package is usable without disclosing local settings', async ({ request }) => {
-  const r = await request.get('/SOURCE-Companion.zip')
+  const r = await request.get('/NOLI-Companion.zip')
   expect(r.ok()).toBeTruthy()
   const zip = unzipSync(await r.body())
-  expect(zip['SOURCE/connect/mcp.mjs']).toBeTruthy()
-  expect(zip['SOURCE/connect/start.mjs']).toBeTruthy()
+  expect(zip['NOLI/connect/mcp.mjs']).toBeTruthy()
+  expect(zip['NOLI/connect/start.mjs']).toBeTruthy()
   expect(
     Object.keys(zip).filter(
       (k) => k.includes('node_modules') || k.endsWith('.local') || k.endsWith('connection.env')
     )
   ).toHaveLength(0)
-  expect(zip['SOURCE/connect/package-lock.json']).toBeTruthy()
+  expect(zip['NOLI/connect/package-lock.json']).toBeTruthy()
 })
 test('Public pool inspection at phone and desktop widths', async ({ page }) => {
   const item = {

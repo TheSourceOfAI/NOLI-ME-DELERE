@@ -73,3 +73,36 @@ test('Replay stays within a narrow viewport across all engine tabs', async ({ pa
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
   }
 })
+
+test('Route ranks measured trials and fails closed before a private hand-off', async ({ page }) => {
+  const outbound: string[] = []
+  page.on('request', (request) => {
+    if (request.url().startsWith('https:') || request.method() === 'POST') outbound.push(request.url())
+  })
+  await page.goto('/?replay=1')
+  const root = page.getByRole('region', { name: 'Route', exact: true })
+  const action = (name: string) => root.getByRole('button', { name, exact: true })
+  const run = action('Run best eligible route')
+  await expect(action('Device only')).toHaveAttribute('aria-pressed', 'true')
+  await run.click()
+  await expect(root.getByRole('status', { name: 'Route result' })).toContainText('scored')
+  await expect(page.getByRole('table', { name: 'Runs side by side' })).toContainText('chosen by Route')
+  await action('Latency').click()
+  await expect(action('Latency')).toHaveAttribute('aria-pressed', 'true')
+  await action('USD per correction').click()
+  await action('Private provider allowed').click()
+  await expect(root).toContainText('quote is not a cap')
+  await action('Require verified attestation').click()
+  await expect(run).toBeDisabled()
+  await action('Require verified attestation').click()
+  const limit = root.getByRole('textbox')
+  await limit.fill('0.0000001')
+  await expect(run).toBeDisabled()
+  await limit.fill('0')
+  await expect(run).toBeEnabled()
+  for (const width of [320, 375, 760, 1180]) {
+    await page.setViewportSize({ width, height: 780 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+  }
+  expect(outbound).toEqual([])
+})

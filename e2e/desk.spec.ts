@@ -10,17 +10,21 @@ async function download(page: Page, name: RegExp) {
   return readFile(await (await wait).path(), 'utf-8')
 }
 
-test('both landscapes and all local markets including exclusions and a replayable report', async ({
+test('cassette transport and all local markets including exclusions and a replayable report', async ({
   page,
 }) => {
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   await page.goto('/')
-  await expect(page.locator('canvas')).toHaveJSProperty('width', 400)
-  await page.locator('.scene').click()
-  await expect(page.locator('canvas')).toHaveJSProperty('width', 320)
-  await button(page, /play landscape/i).click()
-  await button(page, /pause landscape/i).click()
+  await expect(page.getByRole('group', { name: 'Tape transport' })).toBeVisible()
+  await expect(page.locator('.hero-stage')).toHaveAttribute('data-engine', /svg|webgl/)
+  await button(page, /play tape/i).click()
+  await expect(page.getByTestId('deck-state')).toHaveText('PLAYING')
+  await button(page, /pause tape/i).click()
+  await button(page, /fast forward/i).click()
+  await expect(page.getByTestId('deck-state')).toHaveText('WINDING ON')
+  await button(page, /rewind/i).click()
+  await expect(page.getByTestId('deck-state')).toHaveText('REWINDING')
   await button(page, /^code$/i).click()
   await expect(page.locator('.market-link')).toHaveCount(1)
   await page.locator('.market-link').click()
