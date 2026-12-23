@@ -31,6 +31,7 @@ export async function companionBundle() {
     'src/engine/redact.js',
     'src/engine/replay.js',
     'src/engine/routing.js',
+    'src/engine/stability.js',
     'sdk/exchange.mjs',
     'sdk/README.md',
     'src/engine/markets.js',

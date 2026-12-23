@@ -36,6 +36,7 @@ const manifest = {
   exports: {
     '.': './sdk/index.mjs',
     './markets': './src/engine/markets.js',
+    './stability': { types: './src/engine/stability.d.ts', default: './src/engine/stability.js' },
     './routing': { types: './src/engine/routing.d.ts', default: './src/engine/routing.js' },
   },
   dependencies,
@@ -46,6 +47,10 @@ try {
     'sdk/index.mjs',
     'sdk/router.mjs',
     'src/engine/routing.d.ts',
+    ...['stability', 'replay', 'protocol', 'rules', 'redact', 'scoring'].map(
+      (n) => 'src/engine/' + n + '.d.ts'
+    ),
+    'src/engine/stability.js',
     'sdk/exchange.mjs',
     'public/noli-replay.mjs',
     'runner/protocol.mjs',
