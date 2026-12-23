@@ -4,6 +4,7 @@
   <a href="#run-locally">Quick start</a> ·
   <a href="#how-a-challenge-works">Challenges</a> ·
   <a href="#reading-the-score">Scoring</a> ·
+  <a href="#the-please-test">The Please Test</a> ·
   <a href="#noli-replay">Replay</a> ·
   <a href="#adversary">Adversary</a> ·
   <a href="#connect-services">Connect</a> ·
@@ -101,9 +102,30 @@ Replay accepts up to 1,000 cases. Use Node 24.22.1 or newer for the standalone m
 
 Load `result.json` in the same tab. Replay checks the request hash, provider, model and one Boolean decision per row. These checks bind the result to its request. They cannot establish who produced the file. **Download totals only** exports summary metrics without individual cases or answers.
 
-## NOLI 1.3 · Route
+## The Please Test
 
-Open **Try Replay → Route** or load [the Playground](http://127.0.0.1:4173/?replay=1). Review the visible inputs and choose accuracy, latency or cost per correction. Route ranks past runs on the current input only. An unmeasured route shows unknown until it has evidence. You can run individual engines first to build a comparison.
+Open **Try Replay → The Please Test** in version 1.4. Start with the Meteora example, expand **Review edits**, then press **Test local rules**. Each engine sees the same approved, optionally masked fields. Each case gets four passes.
+
+| Pass | Example | What it measures |
+| --- | --- | --- |
+| Original | exit the pool | Accuracy against the local label |
+| Repeat | exit the pool | Variability with the same input |
+| Polite | please exit the pool | Whether adding a courtesy changes the decision |
+| Alternative | leave the pool | Sensitivity to an alternate phrase |
+
+The two edits are deterministic candidates. Check that the meaning survives each edit. For instance, *leave* can be ambiguous. A flip is a disagreement, not proof that wording caused an error. The isolated **Share + exit** demo deliberately depends on a prefix. It never enters the routing queue.
+
+The 13 starter cases produce 13 repeat comparisons and 26 wording comparisons per engine. **Agreement** counts unchanged wording decisions. **Stable & right** counts cases where all four answers match the label. One always-wrong answer can agree perfectly and still get no credit. On the starter set Fee intent guard stays correct on 10 of 13, Stated share only on 11 of 13. Both originally score 11 of 13.
+
+Opt into the 12 extra synthetic Meteora cases for an independent check. The holdout uses the original task and approved fields, excludes overlapping wording, and never affects the routing score. These public examples cannot guarantee a model has never seen them. For an independent evaluation of your own, reserve a private validation set.
+
+**Stability** under **Rank by** requires at least one stable correct case. It orders eligible engines by that share, then accuracy, latency and cost per correction. Default routing still favours accuracy. Test a browser model only after confirming the preview, loading a model in Route and approving the edits. WebLLM uses pinned weight and WebGPU program revisions. Changes to the review, engine setup or permissions invalidate measurements. A model download can require a fresh cache after upgrading.
+
+**Export metrics** saves counts, field name, model revision, sampling and dataset digests. Treat these as private. Cases, labels and individual answers stay out of the export. For Node, see the [SDK examples](sdk/README.md#the-please-test).
+
+## NOLI 1.4 · Route
+
+Open **Try Replay → Route** or load [the Playground](http://127.0.0.1:4173/?replay=1). Review the visible inputs and choose accuracy, stability, latency or cost per correction. Route ranks past runs on the current input only. An unmeasured route shows unknown until it has evidence. You can run individual engines first to build a comparison.
 
 **Run best eligible route** starts a rule set or an approved, loaded WebLLM model. If the first engine is unavailable, Route tries the next eligible one. Cancel, invalid output and edits prevent partial scores. Results appear under Compare, including regressions and net score. File-based models remain a manual hand-off. A price estimate or a provider name cannot establish an enforceable spending ceiling or verified attestation.
 

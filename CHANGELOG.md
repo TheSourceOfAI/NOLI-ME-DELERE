@@ -1,5 +1,13 @@
 # NOLI release notes
 
+## 1.4.0 · The Please Test
+
+- Run a repeat control and two wording edits per case in Replay. Inspect flips, agreement and stable correct answers separately. Adversary shares the controlled wording generator.
+- Test local specialists, approved in-browser models or a pinned local Ollama model through the SDK. Keep the 12 synthetic Meteora holdouts separate.
+- Choose Stability to rank comparable measurements. Budget, field access, attestation, approval and fallback rules remain in effect. Existing policy defaults and the transfer protocol are unchanged.
+- Export aggregate evidence only. The browser pins model and kernel revisions. The Ollama benchmark checks the local model digest around each pass.
+- Build the 1.4.0 SDK with `npm run pack:sdk`. No database migration is needed for this update.
+
 ## 1.3.0 · Reviewed inference routing
 
 Choose **Playground → Replay → Route**. Start with the default rules on synthetic cases, run a second engine, then compare accuracy, milliseconds per case and USD per correction. Route only uses comparable results in the current tab. It reports missing figures as unknown. Changed inputs invalidate approval. Invalid model output and cancellation stop a run without saving a partial score.
