@@ -10,9 +10,10 @@ import { paymentQuote, purchaseInference } from '../connect/payments.mjs'
 import { check } from '../connect/common.mjs'
 
 import { rankRoutes, routeStats } from '../src/engine/routing.js'
-import { routeInference, rulesRoute, ollamaRoute } from './router.mjs'
+import { benchmarkOllama, benchmarkRules, routeInference, rulesRoute, ollamaRoute } from './router.mjs'
 export { createExchange, rankRoutes, routeStats, routeInference, rulesRoute, ollamaRoute }
-export { RouteUnavailable } from './router.mjs'
+export { runPleaseTest, scoreStability, pleasePlan, meteoraHoldout } from '../src/engine/stability.js'
+export { benchmarkOllama, benchmarkRules, RouteUnavailable } from './router.mjs'
 export { scoreRun, projectReplay, readReplayResult } from '../src/engine/replay.js'
 
 export function createNoli({ env = {}, exchange, authorize = async () => false } = {}) {
@@ -40,6 +41,8 @@ export function createNoli({ env = {}, exchange, authorize = async () => false }
     rankRoutes,
     routeStats,
     routeInference,
+    benchmarkRules,
+    benchmarkOllama,
     rulesRoute,
     ollamaRoute,
     quoteInference: (request) => quote(request),

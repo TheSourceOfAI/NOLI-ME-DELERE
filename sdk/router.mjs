@@ -1,4 +1,6 @@
-import { precheckEntry } from '../src/engine/scoring.js'
+import { createHash } from 'node:crypto'
+import { runPleaseTest, datasetId } from '../src/engine/stability.js'
+import { canonicalJson, precheckEntry } from '../src/engine/scoring.js'
 import { rankRoutes } from '../src/engine/routing.js'
 import {
   replayRequest,
@@ -6,6 +8,7 @@ import {
   readReplayResult,
   runRules,
   ollamaModelProblem,
+  OLLAMA_URL,
 } from '../src/engine/replay.js'
 import { buildResult, readRequest, runOllama } from '../public/noli-replay.mjs'
 import { hashRequest } from '../src/engine/protocol.js'
@@ -23,6 +26,7 @@ export function rulesRoute({ entry, config, history = [] }) {
   return Object.freeze({
     id: 'rules:' + data.entry.id,
     provider: 'local-rules',
+    revision: createHash('sha256').update(canonicalJson(data.entry.spec)).digest('hex'),
     model,
     capUsd: 0,
     history,
@@ -40,6 +44,34 @@ export function rulesRoute({ entry, config, history = [] }) {
       })
     },
   })
+}
+
+// Run a fixed local rule four times against the exact approved job. No provider dispatch.
+export async function benchmarkRules({ job, entry, config, field = 'instruction', signal }) {
+  const pinned = structuredClone({ job, entry, config })
+  const projection = projectReplay(pinned.job)
+  const route = rulesRoute(pinned)
+  const { model, provider, revision } = route
+  const labels = pinned.job.cases.map((c) => c.label)
+  const report = await runPleaseTest({
+    projection,
+    field,
+    labels,
+    model,
+    provider,
+    revision,
+    signal,
+    evaluate: (batch) => runRules({ entry: pinned.entry, config: pinned.config, projection: batch }),
+  })
+  const { correct, caseCount } = report.metrics
+  const corrected = pinned.job.cases.filter(
+    (row, i) =>
+      typeof row.baseline === 'boolean' &&
+      row.label !== row.baseline &&
+      report.passes[0][i] === row.label
+  ).length
+  const history = [{ correct, caseCount, corrected, costUsd: 0 }]
+  return { route: { ...route, history, stability: { ...report.metrics } }, report }
 }
 
 export function ollamaRoute(model, history = []) {
@@ -74,6 +106,86 @@ export function ollamaRoute(model, history = []) {
   })
 }
 
+// The local tag may be repointed between runs. Read its installed digest around every pass.
+async function localDigest(model, signal) {
+  const timeout = AbortSignal.timeout(10000)
+  const res = await fetch(OLLAMA_URL + '/api/tags', {
+    redirect: 'error',
+    credentials: 'omit',
+    signal: signal ? AbortSignal.any([timeout, signal]) : timeout,
+  })
+  if (!res.ok) bad('Cannot check local model revision.')
+  const list = (await res.json()).models
+  const target = list.find((row) => row.name === model || row.name === model + ':latest')
+  if (!target || !/^[a-f0-9]{64}$/i.test(target.digest))
+    bad('A locally installed model with a digest is required.')
+  return target.digest
+}
+
+export async function benchmarkOllama({
+  job,
+  model,
+  field = 'instruction',
+  signal,
+  expectedDigest,
+  onProgress,
+}) {
+  const adapter = ollamaRoute(model)
+  const snapshot = structuredClone(job)
+  const projection = projectReplay(snapshot)
+  const revision = await localDigest(model, signal)
+  if (expectedDigest !== undefined && revision !== expectedDigest)
+    bad('Installed model differs from expected revision.')
+  const check = async (signal) => {
+    if ((await localDigest(model, signal)) !== revision)
+      bad('Local model revision changed. Rerun The Please Test.')
+  }
+  let first
+  const report = await runPleaseTest({
+    projection,
+    field,
+    labels: snapshot.cases.map((c) => c.label),
+    model,
+    provider: adapter.provider,
+    revision,
+    signal,
+    onProgress,
+    evaluate: async (batch) => {
+      await check(signal)
+      const result = await routeInference({
+        job: { ...batch, allowedFields: batch.fields },
+        routes: [adapter],
+        signal,
+        timeoutMs: 1800000,
+      })
+      await check(signal)
+      first ??= result.meta
+      return batch.cases.map((row) => result.decisions[row.id])
+    },
+  })
+  const { correct, caseCount } = report.metrics
+  const corrected = snapshot.cases.filter(
+    (row, i) =>
+      typeof row.baseline === 'boolean' &&
+      row.baseline !== row.label &&
+      report.passes[0][i] === row.label
+  ).length
+  const history = [{ correct, caseCount, corrected, costUsd: 0, elapsedMs: first?.elapsedMs }]
+  const route = {
+    ...adapter,
+    history,
+    revision,
+    stability: { ...report.metrics },
+    async run(request, context) {
+      await check(context.signal)
+      const out = await adapter.run(request, context)
+      await check(context.signal)
+      return out
+    },
+  }
+  return { route, report }
+}
+
 async function cancellable(signal, task) {
   signal.throwIfAborted()
   let stop
@@ -105,9 +217,30 @@ export async function routeInference({
   const options = structuredClone(policy)
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 1800000)
     throw new TypeError('Invalid deadline')
-  const projection = projectReplay(structuredClone(job))
-  const list = routes.map((r) => ({ ...r }))
+  const snapshot = structuredClone(job)
+  const projection = projectReplay(snapshot)
+  const list = routes.map((r) => ({ ...r, stability: structuredClone(r.stability) }))
   const ranking = rankRoutes(list, options)
+  if (options.priority === 'stability') {
+    const labels = snapshot.cases.map((row) => row.label)
+    const first = list.find((r) => r.stability)
+    if (first) {
+      const expected = await datasetId(projection, labels, first.stability.field)
+      for (const r of list) {
+        const m = r.stability
+        if (
+          m &&
+          (m.field !== first.stability.field ||
+            !projection.fields.includes(m.field) ||
+            m.caseCount !== labels.length ||
+            labels.some((x) => typeof x !== 'boolean') ||
+            m.dataset !== expected ||
+            m.revision !== r.revision)
+        )
+          bad('Stale stability evidence. Rerun The Please Test.')
+      }
+    }
+  }
   const attempts = []
   let left = micros(options.maxUsd ?? 0)
   const deadline = AbortSignal.timeout(timeoutMs)

@@ -1,8 +1,8 @@
 # NOLI agent client
 
-## Install 1.3
+## Install 1.4
 
-Requires Node 24.22.1 or newer. From the repository, run `npm run pack:sdk` after installing the root, runner and connect lockfiles. From an independent project, run `npm install /path/to/noli-sdk-1.3.0.tgz`. The package exports `@noli/sdk`, `@noli/sdk/markets` and the dependency-free `@noli/sdk/routing`. It does not require a registry release.
+Requires Node 24.22.1 or newer. From the repository, run `npm run pack:sdk` after installing the root, runner and connect lockfiles. From an independent project, run `npm install /path/to/noli-sdk-1.4.0.tgz`. The package exports `@noli/sdk`, `@noli/sdk/markets` and the dependency-free `@noli/sdk/routing`. It does not require a registry release.
 
 ## One policy, one approved projection
 
@@ -42,6 +42,41 @@ A route is application code. Never load an adapter from a seller or accept a pro
 - For `requireAttestation: true`, supply a trusted adapter with `attested: true` and both `checkEnvironment({provider,model,requestHash,signal})` and `verifyEvidence({request,result,requestHash,signal})`. Both must independently validate the expected environment or binding and return exactly true. The flag alone never authorises execution. The built-in local adapters do not issue attestations.
 
 A verified request hash establishes which request a result answers. It does not establish the origin of a file, a model's accuracy or a hardware identity. Treat the returned decisions and request hash as private. Agent code owns approval, limits and any downstream actions.
+
+## The Please Test
+
+This example needs only the packed SDK. The original, identical repeat and two edits use the same neutral identifiers and approved input fields. Only the evaluator sees the projection. Keep reports local, including the dataset digest.
+
+```js
+import { createNoli } from '@noli/sdk'
+import { MARKETS, starterEntries } from '@noli/sdk/markets'
+import { meteoraHoldout } from '@noli/sdk/stability'
+
+const noli = createNoli()
+const m = MARKETS[0]
+const job = { task: m.task, cases: m.cases, fields: ['instruction','requested_pct'],
+  allowedFields: m.defaults.allowedFields }
+const candidates = []
+for (const entry of starterEntries(m).slice(0, 2)) {
+  const config = m.defaults
+  const { route, report } = await noli.benchmarkRules({ job, entry, config })
+  candidates.push(route)
+  const validation = await noli.benchmarkRules({
+    job: { ...job, cases: meteoraHoldout() }, entry, config
+  })
+  console.log(route.model, report.metrics.stableCorrect, validation.report.metrics.stableCorrect)
+}
+const result = await noli.routeInference({
+  job, routes: candidates, policy: { priority: 'stability', privacy: 'device', maxUsd: 0 }
+})
+console.log(result.id)
+```
+
+For local Ollama with cloud disabled, use `await noli.benchmarkOllama({ job, model: 'qwen2.5:0.5b', signal })`. Supply an optional `expectedDigest` to require a known installed revision. The adapter checks the installed digest before and after each batch and when dispatching the measured route. A local digest is not hardware attestation. No remote inference is scheduled by these helpers.
+
+Both helpers accept a wording field (default `instruction`). They return a route and a private report with four Boolean arrays. The score counts rows correct on all four passes. The identical control has one comparison per row, the two edits have two. The ranking skips untested and zero-score routes. A different input, label, field, task or revision requires fresh evidence. Use only measurements created by trusted application code. Aggregates are unsigned.
+
+For custom local evaluators, `pleasePlan`, `runPleaseTest` and `scoreStability` are also exported. Custom code must honour the supplied pins and privacy policy. Never give a seller an executable callback.
 
 ## Exchange
 
