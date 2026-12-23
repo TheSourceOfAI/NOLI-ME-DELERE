@@ -1,4 +1,4 @@
-// NOLI 1.3. Pure policy logic for the browser and Node SDK. Dollar values have six decimals.
+// NOLI 1.4. Pure policy logic for the browser and Node SDK. Dollar values have six decimals.
 const price = (value) =>
   Number.isFinite(value) && value >= 0 && value <= 1000000 && Math.round(value * 1e6) / 1e6 === value
 const providers = new Set([
@@ -51,11 +51,43 @@ export function routeStats(samples = []) {
   }
 }
 
+// Stability is correct on the original, an identical control and BOTH wording edits.
+// The old priorities never change order based on unrequested benchmark data.
+function stableRate(r) {
+  const m = r.stability
+  if (m == null) return null
+  const n = m.caseCount
+  if (
+    m.version !== '1.4.0' ||
+    m.provider !== r.provider ||
+    m.model !== r.model ||
+    typeof m.revision !== 'string' ||
+    !m.revision.trim() ||
+    typeof m.field !== 'string' ||
+    !m.field.trim() ||
+    typeof m.dataset !== 'string' ||
+    !/^[a-f0-9]{64}$/.test(m.dataset) ||
+    !Number.isSafeInteger(n) ||
+    n < 1 ||
+    n > 1000 ||
+    ![m.correct, m.repeatFlips, m.wordingFlips, m.stableCorrect].every(
+      (x) => Number.isSafeInteger(x) && x >= 0
+    ) ||
+    m.correct > n ||
+    m.stableCorrect > m.correct ||
+    m.repeatFlips > n - m.stableCorrect ||
+    m.wordingFlips > 2 * (n - m.stableCorrect) ||
+    m.stableCorrect < m.correct - m.repeatFlips - m.wordingFlips
+  )
+    throw new TypeError('Invalid stability observation')
+  return m.stableCorrect / n
+}
+
 /** Only trusted application adapters may define routes and their enforced whole-job maximums. */
 export function rankRoutes(routes, policy = {}) {
   const { priority = 'accuracy', maxUsd = 0, privacy = 'device', requireAttestation = false } = policy
   if (
-    !priorities.includes(priority) ||
+    (!priorities.includes(priority) && priority !== 'stability') ||
     !['device', 'private'].includes(privacy) ||
     !price(maxUsd) ||
     typeof requireAttestation !== 'boolean' ||
@@ -63,6 +95,7 @@ export function rankRoutes(routes, policy = {}) {
   )
     throw new TypeError('Invalid routing policy')
   const ids = new Set()
+  const datasets = new Set()
   const ranked = routes.map((r) => {
     if (
       typeof r.id !== 'string' ||
@@ -74,7 +107,8 @@ export function rankRoutes(routes, policy = {}) {
       throw new TypeError('Invalid or duplicate route')
     ids.add(r.id)
     const device = ['local-rules', 'webllm', 'ollama'].includes(r.provider)
-    const reason = !providers.has(r.provider)
+    const stability = stableRate(r)
+    let reason = !providers.has(r.provider)
       ? 'Unsupported provider'
       : privacy === 'device' && !device
         ? 'Off-device'
@@ -87,7 +121,13 @@ export function rankRoutes(routes, policy = {}) {
               : r.capUsd > maxUsd
                 ? 'Over budget'
                 : null
+    if (!reason && priority === 'stability') {
+      if (stability === null) reason = 'Test required'
+      else if (stability === 0) reason = 'No stable correct cases'
+      else datasets.add(r.stability.dataset)
+    }
     return {
+      stability,
       id: r.id,
       provider: r.provider,
       model: r.model,
@@ -97,13 +137,14 @@ export function rankRoutes(routes, policy = {}) {
       ...routeStats(r.history),
     }
   })
+  if (datasets.size > 1) throw new TypeError('Stability measurements use different datasets')
   const order = [priority, ...priorities.filter((p) => p !== priority)]
   return ranked.sort((a, b) => {
     if (!!a.reason !== !!b.reason) return a.reason ? 1 : -1
     for (const p of order) {
       if (a[p] === b[p]) continue
       if (a[p] === null || b[p] === null) return a[p] === null ? 1 : -1
-      return p === 'accuracy' ? b[p] - a[p] : a[p] - b[p]
+      return p === 'accuracy' || p === 'stability' ? b[p] - a[p] : a[p] - b[p]
     }
     return a.capUsd - b.capUsd || Number(b.device) - Number(a.device) || (a.id < b.id ? -1 : 1)
   })

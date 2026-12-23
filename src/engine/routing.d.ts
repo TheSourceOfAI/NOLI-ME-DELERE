@@ -1,4 +1,5 @@
-export type RoutePriority = 'accuracy' | 'latency' | 'value'
+import type { StabilityMetrics } from './stability.js'
+export type RoutePriority = 'accuracy' | 'latency' | 'value' | 'stability'
 export type RoutePrivacy = 'device' | 'private'
 export type RouteReason =
   | 'Unsupported provider'
@@ -7,6 +8,8 @@ export type RouteReason =
   | 'Attestation required'
   | 'No hard price limit'
   | 'Over budget'
+  | 'Test required'
+  | 'No stable correct cases'
 /** One scored run of one model on the comparable cases. */
 export interface RouteSample {
   correct: number
@@ -34,7 +37,9 @@ export interface RouteCandidate {
   attested?: boolean
   /** Enforced whole-job maximum in USD. Leave out when nothing enforces one. */
   capUsd?: number
+  revision?: string
   history?: RouteSample[]
+  stability?: StabilityMetrics
 }
 export interface RoutePolicy {
   priority?: RoutePriority
@@ -43,6 +48,7 @@ export interface RoutePolicy {
   requireAttestation?: boolean
 }
 export interface RankedRoute extends RouteStats {
+  stability: number | null
   id: string
   provider: string
   model: string

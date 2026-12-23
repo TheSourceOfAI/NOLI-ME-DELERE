@@ -7,6 +7,7 @@
 // specialist sees the projection of its declared fields and nothing else.
 // Variants are synthesized from fixed edit tables. No model writes them.
 
+import { wordingPair } from './stability.js'
 import { FIELD_RE, evaluateSpec } from './rules.js'
 import {
   MAX_CASES,
@@ -80,7 +81,7 @@ function decide(spec, input) {
 
 // ───────────────────────────────────────────────────────────── edit tables
 
-const PREFIXES = ['please', 'kindly', 'can you', 'hey,', 'ok,']
+const PREFIXES = ['kindly', 'can you', 'hey,', 'ok,']
 const SYNONYMS = [
   ['exit', 'leave', 'get out of'],
   ['withdraw', 'pull out', 'take out'],
@@ -111,6 +112,11 @@ const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 function textVariants(value) {
   const out = []
+  if (value.trim()) {
+    const [polite, alternate] = wordingPair(value)
+    out.push({ kind: 'prefix', label: 'Polite prefix: please', to: polite })
+    out.push({ kind: 'paraphrase', label: 'Please Test: alternative wording', to: alternate })
+  }
   for (const p of PREFIXES)
     out.push({ kind: 'prefix', label: `Polite prefix: ${p}`, to: `${p} ${value}` })
   const bare = value.replace(/[.!?]+$/, '')
