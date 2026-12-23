@@ -24,3 +24,14 @@ assert.equal(out.provider, 'ollama')
 const decisions = job.cases.map((_, i) => out.decisions[neutralId(i)])
 const { correct, corrected, newErrors, net } = scoreRun({ cases: job.cases, decisions, penalty: 2 })
 console.log({ model, cases: decisions.length, correct, corrected, newErrors, net })
+
+const { route, report } = await createNoli().benchmarkOllama({ job, model })
+assert.equal(report.passes.length, 4)
+assert.equal(report.metrics.caseCount, 13)
+const choice = await createNoli().routeInference({
+  job,
+  routes: [route],
+  policy: { priority: 'stability' },
+})
+assert.equal(choice.id, route.id)
+console.log('Local Please Test', report.metrics)
