@@ -1,0 +1,105 @@
+.pt {
+  border: 2px solid var(--ink);
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+  scroll-margin-top: 100px;
+  box-shadow: 4px 4px 0 var(--ink);
+  margin: 0 4px 4px 0;
+  overflow-wrap: anywhere;
+}
+.pt-mast,
+.pt-picker,
+.pt-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pt-mast {
+  justify-content: space-between;
+  border-bottom: 2px solid;
+  padding-bottom: 10px;
+}
+.pt h3 {
+  font: 400 clamp(36px, 5vw, 60px)/1 var(--font-display);
+  margin: 0;
+}
+.pt-picker {
+  flex-wrap: wrap;
+}
+.pt-picker .select {
+  width: min(100%, 290px);
+}
+.pt-check {
+  font-size: 13px;
+  cursor: pointer;
+}
+.pt-check input {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: var(--ink);
+}
+.pt-paper,
+.pt-report {
+  border: 1px solid;
+  padding: 12px;
+}
+.pt details summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+}
+.pt-report {
+  display: grid;
+  gap: 12px;
+}
+.pt-scroll {
+  max-height: 260px;
+  overflow: auto;
+  margin-top: 8px;
+}
+.pt-row {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+  border-top: 1px dotted;
+  padding: 8px 0;
+  font-size: 13px;
+}
+.pt-measures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(112px, 100%), 1fr));
+  gap: 1px;
+  margin: 0;
+  background: var(--ink);
+  border: 1px solid;
+}
+.pt-measures div {
+  background: var(--paper);
+  padding: 10px 6px;
+  text-align: center;
+}
+.pt-measures div:last-child {
+  background: var(--ink);
+  color: var(--paper);
+}
+.pt-measures dt {
+  font-size: 11px;
+}
+.pt-measures dd {
+  margin: 4px 0 0;
+  font-size: 18px;
+  font-weight: bold;
+}
+@media (max-width: 520px) {
+  .pt {
+    padding: 10px;
+  }
+  .pt-measures {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .pt-measures div:last-child {
+    grid-column: 1/-1;
+  }
+}

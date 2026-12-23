@@ -608,6 +608,13 @@ function ReplayBody({
           <span className="tag tag-ink">NOLI {NOLI_VERSION}</span>
           <button
             type="button"
+            className="btn btn-sm btn-ink"
+            onClick={() => document.getElementById('please-test')?.scrollIntoView?.({ block: 'start' })}
+          >
+            The Please Test ↓
+          </button>
+          <button
+            type="button"
             className="btn btn-sm"
             onClick={() => document.querySelector('.rt')?.scrollIntoView?.({ block: 'start' })}
           >
@@ -1084,6 +1091,7 @@ function ReplayBody({
       </section>
 
       <RoutePanel
+        truth={state.cases}
         entries={state.entries}
         config={config}
         variant={current}

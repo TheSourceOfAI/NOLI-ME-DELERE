@@ -16,14 +16,16 @@ import {
   type RoutePrivacy,
   type RouteSample,
 } from '../engine/routing.js'
-import type { ChallengeConfig, Entry } from '../engine/scoring.js'
+import type { ChallengeConfig, Entry, LabelledCase } from '../engine/scoring.js'
 import type { AddRun, EngineId, RunPayload, Variant } from './ReplayEngines'
 import { WEBLLM_MODELS, type WebGpuSupport, type WebLlmLib, type WebLlmSession } from './webllm'
 import './route.css'
+import { PleasePanel, type Measurement, type TestEngine } from './PleasePanel'
 
-export const NOLI_VERSION = '1.3'
+export const NOLI_VERSION = '1.4'
 
 export interface RoutePanelProps {
+  truth?: Pick<LabelledCase, 'label' | 'baseline'>[]
   entries: Entry[]
   config: ChallengeConfig
   /** The exact input under review. Route only ever runs this one. */
@@ -60,6 +62,7 @@ type Outcome =
   | { kind: 'stopped' }
 
 const PRIORITIES: { id: RoutePriority; label: string; unit: string }[] = [
+  { id: 'stability', label: 'Stability', unit: 'most cases correct across all four passes' },
   { id: 'accuracy', label: 'Accuracy', unit: 'highest share of rows right' },
   { id: 'latency', label: 'Latency', unit: 'fewest ms per row' },
   { id: 'value', label: 'USD per correction', unit: 'fewest USD per correction' },
@@ -85,6 +88,8 @@ const FILE_KINDS: { engine: EngineId; name: string; providers: string[]; fallbac
   },
 ]
 const REASONS: Record<string, string> = {
+  'Test required': 'Run The Please Test on this input first.',
+  'No stable correct cases': 'No row stayed correct on every pass.',
   'Off-device': 'Leaves this device, and the policy is device only.',
   'Attestation required':
     'This page holds no verified attestation for it. A result file is user supplied, not attested here.',
@@ -107,13 +112,14 @@ const readMax = (text: string) => {
 }
 
 /**
- * NOLI 1.3 Route. Ranks the engines by what they measurably did on this exact reviewed input, in
+ * NOLI 1.4 Route. Ranks the engines by what they measurably did on this exact reviewed input, in
  * this tab, then runs the best one the policy allows. Only engines inside this tab are ever started:
  * file runners are listed for a manual hand-off and nothing paid is started from here. Nothing is
  * stored, logged or sent.
  */
 export function RoutePanel({
   entries,
+  truth,
   config,
   variant,
   confirmed,
@@ -171,6 +177,19 @@ export function RoutePanel({
 
   const maxUsd = readMax(maxText)
   const webReady = phase === 'ready'
+  const [measurements, setMeasurements] = useState<{ scope: string; reports: Measurement[] } | null>(
+    null
+  )
+  const [testing, setTesting] = useState(false)
+  const scope = JSON.stringify([cancelKey, modelId, webReady, attest, maxUsd, privacy])
+  const reports = useMemo(
+    () => (measurements?.scope === scope ? measurements.reports : []),
+    [measurements, scope]
+  )
+  useEffect(() => {
+    setMeasurements(null)
+    setTesting(false)
+  }, [scope])
   const candidates = useMemo(() => {
     const comparable = variant
       ? runs.filter(
@@ -267,17 +286,45 @@ export function RoutePanel({
     return out
   }, [entries, runs, scores, variant, model, webReady, confirmed])
 
+  const testEngines: TestEngine[] = candidates.flatMap((c) => {
+    if (!c.auto || !c.available || c.entry?.kind === 'decisions') return []
+    return [{ id: c.id, model: c.model, provider: c.provider, label: c.label, entry: c.entry }]
+  })
   const ranking = useMemo(() => {
     if (maxUsd === null) return { list: [] as RankedRoute[], error: 'budget' }
     try {
       return {
-        list: rankRoutes(candidates, { priority, maxUsd, privacy, requireAttestation: attest }),
+        list: rankRoutes(
+          candidates.map((c) => {
+            const measured = reports.find((m) => !m.demo && m.id === c.id)
+            if (!measured || !truth) return c
+            const stability = measured.result.metrics
+            const corrected = truth.filter(
+              (row, i) => row.baseline !== row.label && measured.result.passes[0][i] === row.label
+            ).length
+            return {
+              ...c,
+              stability,
+              history: [
+                ...c.samples,
+                {
+                  correct: stability.correct,
+                  corrected,
+                  caseCount: stability.caseCount,
+                  elapsedMs: measured.elapsedMs,
+                  costUsd: 0,
+                },
+              ],
+            }
+          }),
+          { priority, maxUsd, privacy, requireAttestation: attest }
+        ),
         error: '',
       }
     } catch {
       return { list: [] as RankedRoute[], error: 'routes' }
     }
-  }, [candidates, priority, maxUsd, privacy, attest])
+  }, [candidates, priority, maxUsd, privacy, attest, reports, truth])
   const byId = useMemo(() => new Map(candidates.map((c) => [c.id, c])), [candidates])
   const eligible = ranking.list.filter((r) => !r.reason)
   const queue = eligible.filter((r) => byId.get(r.id)?.auto)
@@ -484,6 +531,10 @@ export function RoutePanel({
           </p>
           <dl className="rt-metrics">
             <div>
+              <dt>Stable &amp; right</dt>
+              <dd>{r.stability === null ? 'not measured' : pct(r.stability)}</dd>
+            </div>
+            <div>
               <dt>Accuracy</dt>
               <dd>{r.accuracy === null ? 'not measured' : pct(r.accuracy)}</dd>
             </div>
@@ -545,7 +596,21 @@ export function RoutePanel({
         labels score the answers afterwards; no engine is ever shown them.
       </p>
 
-      <fieldset className="rt-policy">
+      {variant && truth && (
+        <PleasePanel
+          key={scope}
+          engines={testEngines}
+          projection={variant.projection}
+          truth={truth}
+          config={config}
+          session={webReady && confirmed ? session.current : null}
+          locked={busy !== null || attest || maxUsd === null || !!ranking.error}
+          working={setTesting}
+          record={(reports) => setMeasurements({ scope, reports })}
+          reports={reports}
+        />
+      )}
+      <fieldset className="rt-policy" disabled={busy !== null}>
         <legend>Policy</legend>
         <div className="rt-knob">
           <span className="label">Rank by</span>
@@ -563,8 +628,10 @@ export function RoutePanel({
             ))}
           </div>
           <span className="small">
-            {PRIORITIES.find((p) => p.id === priority)?.unit}; ties go to the other two measures.
-            Unmeasured routes rank last.
+            {PRIORITIES.find((p) => p.id === priority)?.unit}.{' '}
+            {priority === 'stability'
+              ? 'Only tested routes with at least one stable correct case qualify.'
+              : 'Unmeasured routes rank last.'}
           </span>
         </div>
         <div className="rt-knob">
@@ -667,7 +734,7 @@ export function RoutePanel({
               <select
                 className="select"
                 value={modelId}
-                disabled={phase !== 'checked'}
+                disabled={phase !== 'checked' || testing}
                 onChange={(e) => {
                   setModelId(e.target.value)
                   setConsent(false)
@@ -705,7 +772,7 @@ export function RoutePanel({
                 <button
                   type="button"
                   className="btn btn-sm btn-ink"
-                  disabled={!consent || !usable}
+                  disabled={!consent || !usable || testing}
                   onClick={() => void load()}
                 >
                   Load route model
@@ -739,7 +806,7 @@ export function RoutePanel({
                 <button
                   type="button"
                   className="btn btn-sm"
-                  disabled={busy !== null}
+                  disabled={busy !== null || testing}
                   onClick={() => void release()}
                 >
                   Release route model
@@ -781,7 +848,7 @@ export function RoutePanel({
         <button
           type="button"
           className="btn btn-ink"
-          disabled={!variant || busy !== null || !first}
+          disabled={!variant || busy !== null || testing || !first}
           onClick={() => void start()}
         >
           {busy ? `Running ${busy.label} ${busy.done}/${busy.total}…` : 'Run best eligible route'}{' '}

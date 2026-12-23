@@ -16,7 +16,7 @@ export function Home() {
       <section className="hero">
         <div className="story">
           <div className="eyebrow">
-            <span className="bullet" /> Private inference market · 1.3
+            <span className="bullet" /> Private inference market · 1.4
           </div>
           <h1 className="display">
             Replay what <br />
